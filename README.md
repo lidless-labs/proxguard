@@ -55,7 +55,7 @@ flowchart TD
     Parse --> Evaluate["Evaluate applicable rules and score categories"]
     Evaluate --> Report["Audit report"]
     Report --> Results["Audit results"]
-    Report --> Save["Serialize report to browser history"]
+    Report --> Save["Serialize report to local storage"]
 ```
 
 The [Audit page](src/components/AuditPage.tsx) passes input text to the [audit store](src/store/auditStore.ts), which calls the [parsers](src/parsers/index.ts) and sends their output and the [rule registry](src/rules/index.ts) to the [scoring engine](src/utils/scoring.ts). The store exposes the report to the Audit page and serializes it for history. [Architecture](docs/ARCHITECTURE.md)
