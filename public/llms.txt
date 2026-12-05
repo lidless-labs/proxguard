@@ -1,0 +1,22 @@
+# ProxGuard
+
+> Open-source Proxmox VE security auditor with config parsers, CIS benchmark checks, and reviewable hardening remediation scripts.
+
+- Web app: https://proxguard.vercel.app
+- Lidless Labs page: https://lidless.dev/proxguard
+- GitHub: https://github.com/lidless-labs/proxguard
+- License: MIT
+- Organization: [Lidless Labs](https://lidless.dev)
+
+## What ProxGuard does
+
+ProxGuard parses Proxmox VE firewall, cluster, SSH, pveproxy, and storage configurations locally in your browser or self-hosted instance, scores them against CIS-aligned hardening rules, and outputs reviewable bash remediation scripts. Nothing is executed automatically on your hypervisor.
+
+## Run locally
+
+```bash
+git clone https://github.com/lidless-labs/proxguard.git
+cd proxguard
+npm install
+npm run dev
+```
