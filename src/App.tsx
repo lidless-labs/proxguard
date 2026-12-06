@@ -29,6 +29,7 @@ const checkedFiles = [
   'storage.cfg',
   'datacenter.cfg',
   'pveproxy',
+  'pveversion',
   'tfa.json',
 ] as const;
 

@@ -5,7 +5,7 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ConfigFileType, ParsedConfig, AuditReport, SecurityRule } from '../types';
+import type { ConfigFileType, ParsedConfig, AuditReport, Finding, SecurityRule } from '../types';
 import { parseAllConfigs } from '../parsers';
 import { allRules } from '../rules';
 import { generateAuditReport } from '../utils/scoring';
@@ -23,6 +23,7 @@ const CONFIG_FILE_TYPES: ConfigFileType[] = [
   'storage.cfg',
   'datacenter.cfg',
   'pveproxy',
+  'pveversion',
   'tfa.json',
 ];
 
@@ -115,23 +116,26 @@ function buildFallbackRule(stored: RuleWithoutTest): SecurityRule {
   };
 }
 
+function hydrateFinding(finding: StoredFullReport['findings'][number]): Finding {
+  const rule = ruleById.get(finding.rule.id) ?? buildFallbackRule(finding.rule);
+  const { result } = finding;
+  return {
+    rule: result.severity ? { ...rule, severity: result.severity } : rule,
+    result,
+  };
+}
+
 export function hydrateStoredReport(entry: StoredHistoryEntry): AuditReport | null {
   if (!isStoredFullReport(entry)) return null;
 
   return {
     ...entry,
-    findings: entry.findings.map((finding) => ({
-      rule: ruleById.get(finding.rule.id) ?? buildFallbackRule(finding.rule),
-      result: finding.result,
-    })),
+    findings: entry.findings.map(hydrateFinding),
     categories: entry.categories.map((category) => ({
       category: category.category,
       score: category.score,
       maxScore: category.maxScore,
-      findings: category.findings.map((finding) => ({
-        rule: ruleById.get(finding.rule.id) ?? buildFallbackRule(finding.rule),
-        result: finding.result,
-      })),
+      findings: category.findings.map(hydrateFinding),
     })),
   };
 }

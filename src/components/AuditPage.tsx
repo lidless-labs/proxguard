@@ -19,6 +19,7 @@ import { useAuditStore } from '../store/auditStore';
 import { useTheme } from '../variants/ThemeProvider';
 import type { ConfigFileType, AuditCategory } from '../types';
 import { parseTfaList } from '../parsers/tfa';
+import { parsePveVersion } from '../parsers/pveversion';
 import { AnimatedGauge } from './AnimatedGauge';
 import { CategoryRadar } from './CategoryRadar';
 import { CategoryCard } from './CategoryCard';
@@ -148,6 +149,12 @@ DENY_FROM="all"
 POLICY="allow"`,
   },
   {
+    key: 'pveversion',
+    label: 'pveversion',
+    placeholder: `# Paste the output of pveversion -v or pveversion.
+pve-manager/9.3.1/0123456789abcdef (running kernel: 7.0.6-2-pve)`,
+  },
+  {
     key: 'tfa.json',
     label: 'tfa.json',
     placeholder: `# 2FA status for every user (metadata only, no secrets).
@@ -198,6 +205,8 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
 
   if (lowerName.includes('datacenter.cfg') || /^\s*token-policy\s*:/m.test(content)) {
     return 'datacenter.cfg';
+  if (lowerName.includes('pveversion') || parsePveVersion(content).managerVersion) {
+    return 'pveversion';
   }
 
   if (

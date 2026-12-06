@@ -112,6 +112,7 @@ function categoriesFromInputFiles(inputFiles: ConfigFileType[]): AuditCategory[]
         break;
       case 'datacenter.cfg':
       case 'pveproxy':
+      case 'pveversion':
         assessed.add('api');
         break;
       case 'tfa.json':
@@ -129,7 +130,8 @@ function categoriesFromInputFiles(inputFiles: ConfigFileType[]): AuditCategory[]
  * Returns null when no non-empty source input was supplied (nothing to assess). */
 export function generateAuditReport(
   parsedConfig: ParsedConfig,
-  rules: SecurityRule[]
+  rules: SecurityRule[],
+  evaluatedAt = new Date(),
 ): AuditReport | null {
   // Determine which files had input (presence drives assessment scope)
   const inputFiles: ConfigFileType[] = (
@@ -154,10 +156,13 @@ export function generateAuditReport(
   const allFindings: Finding[] = rules
     .filter((rule) => assessedSet.has(rule.category))
     .filter((rule) => !rule.requiresInput || suppliedSet.has(rule.requiresInput))
-    .map((rule) => ({
-      rule,
-      result: rule.test(parsedConfig),
-    }));
+    .map((rule) => {
+      const result = rule.test(parsedConfig, evaluatedAt);
+      return {
+        rule: result.severity ? { ...rule, severity: result.severity } : rule,
+        result,
+      };
+    });
 
   // Group findings by assessed category
   const categoryFindings = new Map<AuditCategory, Finding[]>();
@@ -181,7 +186,7 @@ export function generateAuditReport(
   const overallGrade = scoreToGrade(overallScore);
 
   return {
-    timestamp: Date.now(),
+    timestamp: evaluatedAt.getTime(),
     overallGrade,
     overallScore,
     categories,

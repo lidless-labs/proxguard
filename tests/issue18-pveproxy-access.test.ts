@@ -36,6 +36,7 @@ function inputs(overrides: Partial<Record<ConfigFileType, string>>): Record<Conf
     'storage.cfg': '',
     'datacenter.cfg': '',
     'pveproxy': '',
+    'pveversion': '',
     'tfa.json': '',
     ...overrides,
   };

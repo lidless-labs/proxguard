@@ -50,6 +50,7 @@ const RULE_CASES: RuleCase[] = [
   { id: 'legacy-second-factor', category: 'auth', severity: 'info', file: 'tfa.json' },
   { id: 'no-token-policy', category: 'api', severity: 'medium', file: 'datacenter.cfg' },
   { id: 'pveproxy-weak-tls', category: 'api', severity: 'medium', file: 'pveproxy' },
+  { id: 'pve-release-eol', category: 'api', severity: 'high', file: 'pveversion' },
 ];
 
 const fixturesDir = join(__dirname, '../../tests/fixtures');
@@ -73,7 +74,7 @@ function runRule(ruleCase: RuleCase, outcome: 'pass' | 'fail') {
       ? { 'host.fw': readFixture('forward-rules-inactive.pass.host.fw') }
       : {}),
   });
-  return rule.test(config);
+  return rule.test(config, new Date('2026-12-06'));
 }
 
 test('coverage: every rule in allRules has a fixture entry, and every entry is a real rule', () => {

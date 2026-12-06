@@ -12,6 +12,7 @@ import { parseLXCConfig } from './lxc';
 import { parseStorageConfig } from './storage';
 import { parseDatacenterConfig } from './datacenter';
 import { parsePveproxyConfig } from './pveproxy';
+import { parsePveVersion } from './pveversion';
 import { parseTfaList } from './tfa';
 
 /** True when the caller supplied non-empty content for this file type. */
@@ -39,6 +40,7 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
     'storage.cfg': inputs['storage.cfg'] ?? '',
     'datacenter.cfg': inputs['datacenter.cfg'] ?? '',
     'pveproxy': inputs['pveproxy'] ?? '',
+    'pveversion': inputs['pveversion'] ?? '',
     'tfa.json': inputs['tfa.json'] ?? '',
   };
 
@@ -59,6 +61,7 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
     ? parseDatacenterConfig(raw['datacenter.cfg'])
     : undefined;
   const pveproxy = isSupplied(inputs, 'pveproxy') ? parsePveproxyConfig(raw['pveproxy']) : undefined;
+  const pveversion = isSupplied(inputs, 'pveversion') ? parsePveVersion(raw['pveversion']) : undefined;
   // Empty or malformed TFA JSON parses to undefined and counts as not supplied
   const tfa = isSupplied(inputs, 'tfa.json') ? parseTfaList(raw['tfa.json']) : undefined;
 
@@ -85,6 +88,7 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
     nft,
     datacenter,
     pveproxy,
+    pveversion,
     tfa,
     raw,
   };

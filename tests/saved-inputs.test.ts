@@ -29,5 +29,6 @@ test('restoring saved inputs preserves data and fills newer input slots', async 
     assert.equal(restored['tfa.json'], version === 2 ? '[]' : '');
     assert.equal(restored.pveproxy, '');
     assert.equal(restored['datacenter.cfg'], '');
+    assert.equal(restored.pveversion, '');
   }
 });

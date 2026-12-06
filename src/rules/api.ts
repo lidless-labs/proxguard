@@ -4,6 +4,7 @@
  * pveproxy web UI and API (port 8006).
  */
 import type { ParsedPveproxy, RuleResult, SecurityRule } from '../types';
+import { pveReleaseRule } from './pveRelease';
 
 /** Address list values pveproxy treats as "every address" (`all` is an alias for 0/0 and ::/0). */
 const ALL_ADDRESSES = new Set(['all', '0/0', '0.0.0.0/0', '::/0']);
@@ -248,4 +249,5 @@ systemctl restart pveproxy.service spiceproxy.service`,
 # Edit /etc/default/pveproxy to restore the default ciphers and enable TLS 1.3.
 # systemctl restart pveproxy.service`,
   },
+  pveReleaseRule,
 ];
