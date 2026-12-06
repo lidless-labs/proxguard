@@ -115,7 +115,7 @@ Routes are declared in `src/App.tsx`:
 
 ## Demo data
 
-`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 27 (F), 72 (C) and 100 (A).
+`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 17 (F), 70 (C) and 100 (A).
 
 ## Theme
 
