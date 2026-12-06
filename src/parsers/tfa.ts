@@ -82,6 +82,9 @@ export function parseTfaList(input: string): ParsedTfa | undefined {
  * Recovery keys are a fallback for a lost factor, not a second factor of their own.
  */
 export function hasRealSecondFactor(user: TfaUser | undefined): boolean {
-  if (!user) return false;
-  return user.entries.some(e => e.enable && e.type !== 'recovery');
+  return user?.entries.some(isRealSecondFactor) ?? false;
+}
+
+export function isRealSecondFactor(entry: TfaEntry): boolean {
+  return entry.enable && entry.type !== 'recovery';
 }

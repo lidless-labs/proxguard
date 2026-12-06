@@ -12,7 +12,7 @@
 import type { ConfigFileType } from '../types';
 
 export const hardenedSample: Record<ConfigFileType, string> = {
-  'sshd_config': `# Proxmox VE 8.2 SSH Configuration
+  'sshd_config': `# Proxmox VE 9.3 SSH Configuration
 # /etc/ssh/sshd_config
 # Hardened configuration — CIS benchmark compliant
 
@@ -62,7 +62,7 @@ group:admins:admin@pve:Cluster administrators:
 group:operators:operator@pve,devops@pve:Operations team:
 group:viewers:monitor@pve,readonly@pve:Read-only access:
 
-role:VMOperator:VM.Audit,VM.Backup,VM.Console,VM.Monitor,VM.PowerMgmt,VM.Snapshot:
+role:VMOperator:VM.Audit,VM.Backup,VM.Console,VM.GuestAgent.Audit,VM.PowerMgmt,VM.Snapshot:
 role:StorageUser:Datastore.Audit,Datastore.AllocateSpace:
 
 acl:1:/:root@pam:Administrator:
@@ -208,11 +208,16 @@ nfs: nas-iso
 	content iso,vztmpl
 	options vers=4.2,sec=krb5p,ro
 `,
-  'pveproxy': `# /etc/default/pveproxy on Proxmox VE 8.2
+  'datacenter.cfg': `# /etc/pve/datacenter.cfg
+token-policy: require-expiry=1,require-privilege-separation=1,max-lifetime=7776000
+`,
+  'pveproxy': `# /etc/default/pveproxy on Proxmox VE 9.3
 # Web UI and API only from the management network
 ALLOW_FROM="192.0.2.0/24"
 DENY_FROM="all"
 POLICY="allow"
+CIPHERS="ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384"
+CIPHERSUITES="TLS_AES_256_GCM_SHA384"
 `,
 
   // pveum user tfa list --output-format json

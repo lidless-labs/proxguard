@@ -32,6 +32,16 @@ npm run preview
 
 Paste the contents of `/etc/pve/lxc/<CTID>.conf` into the `lxc.conf` tab. To audit multiple containers in one input, put a header such as `# Container 100` or `[CT:100]` before each file. The audit reads the live settings up to the first snapshot or pending section in each file. It accepts both `lxc.key: value` and `lxc.key = value` for raw LXC directives.
 
+## Cluster API token policy
+
+On Proxmox VE 9.3 or later, paste or drop `/etc/pve/datacenter.cfg` into the `datacenter.cfg` tab. ProxGuard checks that the policy explicitly enables `require-expiry` and `require-privilege-separation`. Proxmox VE also requires expiration when `max-lifetime` sets a lifetime limit in seconds.
+
+```text
+token-policy: require-expiry=1,require-privilege-separation=1,max-lifetime=7776000
+```
+
+Leave the tab empty to omit this check.
+
 ## Data storage
 
 ProxGuard keeps its state in browser localStorage under one key, written by the Zustand `persist` middleware in `src/store/auditStore.ts`:
@@ -42,7 +52,7 @@ ProxGuard keeps its state in browser localStorage under one key, written by the 
 
 - `history`: up to 50 serialized audit reports, newest first. Each holds the timestamp, overall score and grade, category scores, findings with rule metadata, and the list of input files that were supplied.
 - `comparisonPair`: timestamps of the two reports open on the Compare page, or `null`.
-- `lastConfigInputs`: the config text from the last successful audit, including `tfa.json` and `pveproxy`, used by **Load Last Config** on the Dashboard. Older saved input sets keep their existing values and gain empty fields for missing input types when restored.
+- `lastConfigInputs`: the config text from the last successful audit, including `tfa.json`, `pveproxy`, and `datacenter.cfg`, used by **Load Last Config** on the Dashboard. Older saved input sets keep their existing values and gain empty fields for missing input types when restored.
 
 The text you paste into the input tabs is not persisted until an audit runs. Clearing history on the History page empties `history` and `comparisonPair` but keeps `lastConfigInputs`. Clearing site data in the browser removes the key entirely.
 

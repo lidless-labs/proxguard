@@ -11,7 +11,7 @@
 import type { ConfigFileType } from '../types';
 
 export const partialSample: Record<ConfigFileType, string> = {
-  'sshd_config': `# Proxmox VE 8.2 SSH Configuration
+  'sshd_config': `# Proxmox VE 9.3 SSH Configuration
 # /etc/ssh/sshd_config
 # Partially hardened — key-only for most, root via key
 
@@ -45,7 +45,7 @@ group:admins:admin@pve:Administrators:
 group:operators:operator@pve,devops@pve:Operations:
 group:viewers:readonly@pve:Read-only:
 
-role:PVEAdmin:VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.Migrate,VM.Monitor,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,Datastore.Allocate,Datastore.AllocateSpace,Datastore.Audit,Pool.Audit,SDN.Audit,Sys.Audit,Sys.Console,Sys.Modify,Sys.PowerMgmt,Sys.Syslog:
+role:LegacyVMAdmin:VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.Migrate,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,Datastore.Allocate,Datastore.AllocateSpace,Datastore.Audit,Pool.Audit,SDN.Audit,Sys.Audit,Sys.Console,Sys.Modify,Sys.PowerMgmt,Sys.Syslog:
 
 acl:1:/:root@pam:Administrator:
 acl:1:/:admin@pve:PVEAdmin:
@@ -171,10 +171,14 @@ cifs: smb-templates
 	options file_mode=0640,dir_mode=0750
 	domain CORP
 `,
-  'pveproxy': `# /etc/default/pveproxy on Proxmox VE 8.2
+  'datacenter.cfg': `# /etc/pve/datacenter.cfg
+token-policy: require-expiry=1,require-privilege-separation=1
+`,
+  'pveproxy': `# /etc/default/pveproxy on Proxmox VE 9.3
 # Blocks one known-bad range but still allows everything else
 DENY_FROM="198.51.100.0/24"
 POLICY="allow"
+DISABLE_TLS_1_3=0
 `,
 
   // pveum user tfa list --output-format json
@@ -200,9 +204,9 @@ POLICY="allow"
     "userid": "operator@pve",
     "entries": [
       {
-        "id": "totp/41ab7c",
-        "type": "totp",
-        "description": "Authenticator app",
+        "id": "webauthn/41ab7c",
+        "type": "webauthn",
+        "description": "Security key",
         "enable": true
       }
     ]

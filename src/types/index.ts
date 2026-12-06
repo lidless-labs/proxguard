@@ -24,6 +24,7 @@ export type ConfigFileType =
   | 'nft'
   | 'lxc.conf'
   | 'storage.cfg'
+  | 'datacenter.cfg'
   | 'pveproxy'
   | 'tfa.json';
 
@@ -222,13 +223,21 @@ export interface ParsedIptables {
   chains: IptablesChain[];
 }
 
-/** Parsed /etc/default/pveproxy (host based access control for the web UI and API) */
+/** Token policy properties from /etc/pve/datacenter.cfg */
+export interface ParsedDatacenter {
+  tokenPolicy?: Record<string, string>;
+}
+
+/** Parsed access and TLS settings from /etc/default/pveproxy */
 export interface ParsedPveproxy {
   allowFrom: string | null;
   denyFrom: string | null;
   policy: string | null;
   listenIp: string | null;
   ciphers: string | null;
+  cipherSuites: string | null;
+  disableTls12: string | null;
+  disableTls13: string | null;
   rawDirectives: Record<string, string>;
 }
 
@@ -268,6 +277,7 @@ export interface ParsedConfig {
   storage?: ParsedStorage;
   iptables?: ParsedIptables;
   nft?: ParsedNft;
+  datacenter?: ParsedDatacenter;
   pveproxy?: ParsedPveproxy;
   tfa?: ParsedTfa;
   raw: Record<ConfigFileType, string>;

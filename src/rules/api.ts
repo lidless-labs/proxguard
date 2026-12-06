@@ -191,4 +191,61 @@ EOF
 # Restarting can drop open console and shell sessions; use a maintenance window
 systemctl restart pveproxy.service spiceproxy.service`,
   },
+  {
+    id: 'no-token-policy',
+    requiresInput: 'datacenter.cfg',
+    category: 'api',
+    severity: 'medium',
+    title: 'Cluster API Token Policy Is Incomplete',
+    description: 'The cluster token policy should require expiration and privilege separation for new API tokens.',
+    cisBenchmark: 'PVE-API-004',
+    test: (config) => {
+      const policy = config.datacenter?.tokenPolicy;
+      if (!policy) return { passed: false, evidence: 'No token-policy is set in datacenter.cfg' };
+
+      const required = ['require-expiry', 'require-privilege-separation'];
+      // Proxmox property strings accept 1, true, yes and on for booleans.
+      const missing = required.filter((key) => !/^(?:1|true|yes|on)$/i.test(policy[key] ?? ''));
+      return {
+        passed: missing.length === 0,
+        evidence: missing.length
+          ? `Token policy settings to enable: ${missing.map((key) => `${key}=1`).join(', ')}`
+          : 'Token policy requires expiration and privilege separation',
+      };
+    },
+    remediation:
+      'On Proxmox VE 9.3 or later, open Datacenter → Options → API Token Policy and enable require-expiry and require-privilege-separation. Preserve existing policy settings and choose a maximum lifetime in seconds if your cluster needs one.',
+    remediationScript: `pvesh get /cluster/options
+# Preserve any existing token-policy keys when applying this example.
+# pvesh set /cluster/options --token-policy require-expiry=1,require-privilege-separation=1`,
+  },
+  {
+    id: 'pveproxy-weak-tls',
+    requiresInput: 'pveproxy',
+    category: 'api',
+    severity: 'medium',
+    title: 'pveproxy Uses Weak TLS Settings',
+    description: 'Check for weak names in the configured TLS cipher list and for an explicit TLS 1.3 disable setting.',
+    cisBenchmark: 'PVE-API-005',
+    test: (config) => {
+      const proxy = config.pveproxy;
+      const weakCiphers = (proxy?.ciphers ?? '').split(/[:\s,]+/).filter((cipher) =>
+        // "!", "-" and "+" entries remove or reorder ciphers in OpenSSL syntax. They never add one.
+        !/^[!+-]/.test(cipher) && /(?:^|-)(?:RC4|3DES|DES|[ae]?NULL|EXPORT|EXP|MD5|LOW|ADH|AECDH)(?:$|-)/i.test(cipher),
+      );
+      const issues = [];
+      if (weakCiphers.length) issues.push(`Weak CIPHERS entries: ${weakCiphers.join(', ')}`);
+      if (proxy?.disableTls13 === '1') issues.push('DISABLE_TLS_1_3=1');
+
+      return {
+        passed: issues.length === 0,
+        evidence: issues.join('. ') || 'No listed weak cipher names or explicit TLS 1.3 disable setting',
+      };
+    },
+    remediation:
+      'Remove weak cipher entries or restore the Proxmox CIPHERS default in /etc/default/pveproxy. Remove DISABLE_TLS_1_3 or set it to 0, then restart pveproxy.',
+    remediationScript: `grep -E '^(CIPHERS|DISABLE_TLS_1_3)[[:space:]]*=' /etc/default/pveproxy || true
+# Edit /etc/default/pveproxy to restore the default ciphers and enable TLS 1.3.
+# systemctl restart pveproxy.service`,
+  },
 ];

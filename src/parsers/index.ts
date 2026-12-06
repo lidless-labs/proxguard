@@ -10,6 +10,7 @@ import { parseIptables } from './iptables';
 import { parseNft } from './nft';
 import { parseLXCConfig } from './lxc';
 import { parseStorageConfig } from './storage';
+import { parseDatacenterConfig } from './datacenter';
 import { parsePveproxyConfig } from './pveproxy';
 import { parseTfaList } from './tfa';
 
@@ -36,6 +37,7 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
     'nft': inputs['nft'] ?? '',
     'lxc.conf': inputs['lxc.conf'] ?? '',
     'storage.cfg': inputs['storage.cfg'] ?? '',
+    'datacenter.cfg': inputs['datacenter.cfg'] ?? '',
     'pveproxy': inputs['pveproxy'] ?? '',
     'tfa.json': inputs['tfa.json'] ?? '',
   };
@@ -52,6 +54,9 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
   const containers = isSupplied(inputs, 'lxc.conf') ? parseLXCConfig(raw['lxc.conf']) : undefined;
   const storage = isSupplied(inputs, 'storage.cfg')
     ? parseStorageConfig(raw['storage.cfg'])
+    : undefined;
+  const datacenter = isSupplied(inputs, 'datacenter.cfg')
+    ? parseDatacenterConfig(raw['datacenter.cfg'])
     : undefined;
   const pveproxy = isSupplied(inputs, 'pveproxy') ? parsePveproxyConfig(raw['pveproxy']) : undefined;
   // Empty or malformed TFA JSON parses to undefined and counts as not supplied
@@ -78,6 +83,7 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
     storage,
     iptables,
     nft,
+    datacenter,
     pveproxy,
     tfa,
     raw,
@@ -91,5 +97,6 @@ export { parseIptables } from './iptables';
 export { parseNft } from './nft';
 export { parseLXCConfig } from './lxc';
 export { parseStorageConfig } from './storage';
+export { parseDatacenterConfig } from './datacenter';
 export { parsePveproxyConfig } from './pveproxy';
 export { parseTfaList, hasRealSecondFactor } from './tfa';

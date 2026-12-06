@@ -44,6 +44,10 @@ const RULE_CASES: RuleCase[] = [
   { id: 'admin-api-tokens', category: 'api', severity: 'high', file: 'user.cfg' },
   { id: 'no-token-expiry', category: 'api', severity: 'medium', file: 'user.cfg' },
   { id: 'pveproxy-unrestricted', category: 'api', severity: 'medium', file: 'pveproxy' },
+  { id: 'removed-privileges', category: 'auth', severity: 'medium', file: 'user.cfg' },
+  { id: 'legacy-second-factor', category: 'auth', severity: 'info', file: 'tfa.json' },
+  { id: 'no-token-policy', category: 'api', severity: 'medium', file: 'datacenter.cfg' },
+  { id: 'pveproxy-weak-tls', category: 'api', severity: 'medium', file: 'pveproxy' },
 ];
 
 const fixturesDir = join(__dirname, '../../tests/fixtures');

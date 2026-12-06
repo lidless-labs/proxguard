@@ -18,6 +18,7 @@ const EMPTY_RAW: Record<ConfigFileType, string> = {
   'iptables': '',
   'lxc.conf': '',
   'storage.cfg': '',
+  'datacenter.cfg': '',
   'pveproxy': '',
   'tfa.json': '',
 };

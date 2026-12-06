@@ -35,6 +35,9 @@ export function parsePveproxyConfig(input: string): ParsedPveproxy {
     policy: null,
     listenIp: null,
     ciphers: null,
+    cipherSuites: null,
+    disableTls12: null,
+    disableTls13: null,
     rawDirectives: {},
   };
 
@@ -67,6 +70,15 @@ export function parsePveproxyConfig(input: string): ParsedPveproxy {
         break;
       case 'CIPHERS':
         result.ciphers = value;
+        break;
+      case 'CIPHERSUITES':
+        result.cipherSuites = value;
+        break;
+      case 'DISABLE_TLS_1_2':
+        result.disableTls12 = value;
+        break;
+      case 'DISABLE_TLS_1_3':
+        result.disableTls13 = value;
         break;
     }
   }
