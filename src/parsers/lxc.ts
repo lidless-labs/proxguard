@@ -20,7 +20,8 @@ export function parseLXCConfig(input: string): ParsedContainers {
 
   for (const block of blocks) {
     const container = parseContainerBlock(block.id, block.lines);
-    result.containers.push(container);
+    // A header followed only by blank or comment lines has no settings to audit.
+    if (container.rawLines.length > 0) result.containers.push(container);
   }
 
   // If no blocks found, treat entire input as single container
@@ -94,6 +95,7 @@ function parseContainerBlock(id: string, lines: string[]): ContainerConfig {
     capabilities: [],
     rawLines: [],
   };
+  let idmapSeen = false;
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
@@ -134,7 +136,7 @@ function parseContainerBlock(id: string, lines: string[]): ContainerConfig {
         break;
       }
       case 'lxc.idmap':
-        container.unprivileged = true;
+        idmapSeen = true;
         break;
       case 'lxc.mount.entry':
         container.mountPoints.push(value);
@@ -157,6 +159,9 @@ function parseContainerBlock(id: string, lines: string[]): ContainerConfig {
         break;
     }
   }
+
+  // lxc.idmap implies unprivileged only when the unprivileged key is absent.
+  if (container.unprivileged === null && idmapSeen) container.unprivileged = true;
 
   return container;
 }

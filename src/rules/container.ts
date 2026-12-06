@@ -9,7 +9,11 @@ function checkContainerSettings(
   flaggedSettings: (container: ContainerConfig) => string[],
   passEvidence: string,
 ): RuleResult {
-  const matches = (config.containers?.containers ?? []).flatMap(container => {
+  const containers = config.containers?.containers ?? [];
+  if (containers.length === 0) {
+    return { passed: false, skipped: true, evidence: 'No container settings found in the supplied input' };
+  }
+  const matches = containers.flatMap(container => {
     const settings = flaggedSettings(container);
     return settings.length ? [`CT ${container.id}: ${settings.join(', ')}`] : [];
   });
@@ -28,7 +32,7 @@ export const containerRules: SecurityRule[] = [
     test: (config) => {
       const containers = config.containers;
       if (!containers || containers.containers.length === 0) {
-        return { passed: true, evidence: 'No container config provided' };
+        return { passed: false, skipped: true, evidence: 'No container settings found in the supplied input' };
       }
 
       const privileged = containers.containers.filter(
@@ -70,7 +74,7 @@ pct config <CTID> | grep unprivileged
     test: (config) => {
       const containers = config.containers;
       if (!containers || containers.containers.length === 0) {
-        return { passed: true, evidence: 'No container config provided' };
+        return { passed: false, skipped: true, evidence: 'No container settings found in the supplied input' };
       }
 
       const nested = containers.containers.filter(c => c.nesting);
@@ -129,11 +133,16 @@ echo 'Restart the container with pct reboot <CTID>.'`,
       config,
       c => [
         ...c.cgroup2DeviceAllows
-          .filter(value => /^(?:a(?:\s|$)|[bc]\s+\*:\*(?:\s|$))/.test(value))
+          // "a" allows every device. A *:* grant matters when it allows read or write,
+          // not when it only allows mknod ("m"), which LXC's default config includes.
+          .filter(value => /^(?:a(?:\s|$)|[abc]\s+\*:\*\s+\S*[rw])/.test(value))
           .map(value => `lxc.cgroup2.devices.allow = ${value}`),
         ...Object.entries(c.devicePassthrough)
           .filter(([, value]) => /^(?:path\s*=\s*)?\/|,\s*path\s*=\s*\//.test(value))
           .map(([key, value]) => `${key}: ${value}`),
+        ...c.mountPoints
+          .filter(value => /^\/dev(?:\/|\s|,|$)/.test(value))
+          .map(value => `bind mount of host ${value.split(/[\s,]/, 1)[0]}`),
       ],
       'No broad cgroup v2 device grants or host device passthrough entries found',
     ),

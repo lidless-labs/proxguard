@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseAllConfigs } from '../src/parsers';
+import { parseAllConfigs, parseLXCConfig } from '../src/parsers';
 import { allRules } from '../src/rules';
 import { generateAuditReport } from '../src/utils/scoring';
 
@@ -106,4 +106,31 @@ test('blank LXC input leaves container findings and scoring unevaluated', () => 
   assert.deepEqual(report.inputFiles, ['sshd_config']);
   assert.deepEqual(report.categories.map(category => category.category), ['ssh']);
   assert.ok(report.findings.every(finding => finding.rule.category !== 'container'));
+});
+
+test('review: comment-only or header-only lxc.conf stays out of the score', () => {
+  for (const input of ['# /etc/pve/lxc/100.conf', '# Container 100\n\n', '#description line\n#another']) {
+    const report = generateAuditReport(parseAllConfigs({ 'lxc.conf': input, 'sshd_config': 'PermitRootLogin no' }), allRules);
+    assert.ok(report);
+    assert.equal(report.categories.some(c => c.category === 'container'), false, input);
+  }
+});
+
+test('review: an explicit unprivileged: 0 wins over lxc.idmap', () => {
+  const [ct] = parseLXCConfig('unprivileged: 0\nlxc.idmap: u 0 100000 65536').containers;
+  assert.equal(ct.unprivileged, false);
+  const [mapped] = parseLXCConfig('hostname: ct\nlxc.idmap: u 0 100000 65536').containers;
+  assert.equal(mapped.unprivileged, true);
+});
+
+test('review: device access covers /dev bind mounts and ignores mknod-only grants', () => {
+  const access = (conf: string) =>
+    generateAuditReport(parseAllConfigs({ 'lxc.conf': conf }), allRules)
+      ?.findings.find(f => f.rule.id === 'container-device-access')?.result.passed;
+
+  assert.equal(access('unprivileged: 1\nlxc.mount.entry: /dev/dri dev/dri none bind,optional,create=dir'), false);
+  assert.equal(access('unprivileged: 1\nlxc.cgroup2.devices.allow: c *:* m'), true);
+  assert.equal(access('unprivileged: 1\nlxc.cgroup2.devices.allow: b *:* m'), true);
+  assert.equal(access('unprivileged: 1\nlxc.cgroup2.devices.allow: c *:* rwm'), false);
+  assert.equal(access('unprivileged: 1\nlxc.mount.entry: /mnt/data mnt/data none bind 0 0'), true);
 });
