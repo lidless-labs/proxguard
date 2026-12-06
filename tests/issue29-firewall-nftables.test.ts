@@ -5,7 +5,7 @@ import { allRules } from '../src/rules/index';
 import { generateAuditReport } from '../src/utils/scoring';
 import { readFixture } from './helpers';
 
-const forwardRule = '[RULES]\nFORWARD ACCEPT -dest 192.0.2.10 -p tcp -dport 443';
+const forwardRule = '[RULES]\nFORWARD DROP -dest 192.0.2.10 -p tcp -dport 443';
 const nftRuleset = readFixture('nftables-not-loaded.pass.nft');
 const nftHost = '[OPTIONS]\nnftables: 1';
 
@@ -21,7 +21,7 @@ function finding(report: ReturnType<typeof audit>, id: string) {
 
 test('the firewall parser keeps the FORWARD direction and rule options', () => {
   assert.deepEqual(parseClusterFirewall(forwardRule).rules, [{
-    type: 'FORWARD', action: 'ACCEPT', enable: true, dest: '192.0.2.10', proto: 'tcp', dport: '443',
+    type: 'FORWARD', action: 'DROP', enable: true, dest: '192.0.2.10', proto: 'tcp', dport: '443',
   }]);
 });
 
@@ -65,9 +65,10 @@ test('the node can define forward rules or a forward policy without cluster.fw',
 });
 
 test('nft parses base chains in both list output and skeleton syntax', () => {
-  for (const nft of [nftRuleset, readFixture('issue29-skeleton.nft')]) {
+  for (const [nft, live] of [[nftRuleset, true], [readFixture('issue29-skeleton.nft'), false]] as const) {
     const config = parseAllConfigs({ nft });
-    assert.equal(config.nft?.hasProxmoxFirewall, true);
+    // Script syntax comes from the skeleton, which prints without loading anything.
+    assert.equal(config.nft?.hasProxmoxFirewall, live);
     assert.deepEqual(config.nft?.tables, [
       { family: 'inet', name: 'proxmox-firewall', chains: [
         { name: 'host-bridge-input', hook: 'input', policy: 'accept' },
@@ -131,4 +132,49 @@ test('blank inputs leave findings unevaluated and out of the score', () => {
     const hostReport = audit({ 'host.fw': nftHost, nft: blank });
     assert.equal(finding(hostReport, 'nftables-not-loaded'), undefined);
   }
+});
+
+test('review: disabled, security group and ACCEPT forward settings are not reported as ignored', () => {
+  const host = '[OPTIONS]\nnftables: 0';
+  for (const cluster of [
+    '[RULES]\n|FORWARD DROP -dest 192.0.2.10',
+    '[group web]\nFORWARD DROP -dest 192.0.2.10',
+    '[RULES]\nFORWARD ACCEPT -dest 192.0.2.10',
+    '[OPTIONS]\npolicy_forward: ACCEPT',
+  ]) {
+    assert.equal(finding(audit({ 'cluster.fw': cluster, 'host.fw': host }), 'forward-rules-inactive')?.passed, true, cluster);
+  }
+  for (const cluster of ['[RULES]\nFORWARD REJECT -dest 192.0.2.10', '[OPTIONS]\npolicy_forward: DROP']) {
+    assert.equal(finding(audit({ 'cluster.fw': cluster, 'host.fw': host }), 'forward-rules-inactive')?.passed, false, cluster);
+  }
+});
+
+test('review: the skeleton does not count as a loaded nftables firewall', () => {
+  const skeleton = readFixture('issue29-skeleton.nft');
+  assert.equal(finding(audit({ 'host.fw': nftHost, nft: skeleton }), 'nftables-not-loaded')?.passed, false);
+});
+
+test('review: pve-firewall on iptables keeps INPUT at ACCEPT and jumps to PVEFW-INPUT', () => {
+  const managed = '*filter\n:INPUT ACCEPT [0:0]\n-A INPUT -j PVEFW-INPUT\nCOMMIT';
+  const unmanaged = '*filter\n:INPUT ACCEPT [0:0]\nCOMMIT';
+  const enabledDrop = '[OPTIONS]\nenable: 1\npolicy_in: DROP';
+
+  // Normal firewalled node: policy_in decides.
+  assert.equal(finding(audit({ iptables: managed, 'cluster.fw': enabledDrop }), 'default-accept-input')?.passed, true);
+  // policy_in is unknown without cluster.fw.
+  assert.equal(finding(audit({ iptables: managed }), 'default-accept-input')?.skipped, true);
+  // Firewall enabled in cluster.fw but not loaded on this node.
+  const notLoaded = finding(audit({ iptables: unmanaged, 'cluster.fw': enabledDrop }), 'default-accept-input');
+  assert.equal(notLoaded?.passed, false);
+  assert.match(notLoaded.evidence, /no PVEFW-INPUT jump/);
+  // The same iptables-save from an nftables node is not evidence of anything.
+  assert.equal(
+    finding(audit({ iptables: unmanaged, 'cluster.fw': enabledDrop, 'host.fw': nftHost }), 'default-accept-input')?.passed,
+    true,
+  );
+  // Firewall disabled: the raw iptables policy is what applies.
+  assert.equal(
+    finding(audit({ iptables: unmanaged, 'cluster.fw': '[OPTIONS]\nenable: 0\npolicy_in: DROP' }), 'default-accept-input')?.passed,
+    false,
+  );
 });

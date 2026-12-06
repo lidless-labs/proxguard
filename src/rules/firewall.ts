@@ -55,35 +55,60 @@ pvesh set /cluster/firewall/options --enable 1
       'The default INPUT policy is ACCEPT, meaning any traffic not explicitly blocked is allowed. A secure configuration should DROP by default and only allow explicitly permitted traffic.',
     cisBenchmark: 'CIS Debian 11 - 3.5.2.4',
     test: (config) => {
-      // With the nftables backend, the Proxmox rules live in table inet proxmox-firewall, so
-      // iptables-save no longer shows them. The base chain policy comes from the fixed
-      // proxmox-firewall skeleton, not from cluster.fw, so policy_in stays the source of truth.
+      // Neither backend expresses policy_in as the built-in chain policy. pve-firewall leaves
+      // the iptables INPUT chain at ACCEPT and jumps to PVEFW-INPUT. proxmox-firewall uses the
+      // nft base chain policy from its fixed skeleton. So while the Proxmox firewall is enabled,
+      // policy_in from cluster.fw is the source of truth.
+      const fw = config.firewall;
       const nftActive = config.nft?.hasProxmoxFirewall === true;
-      if (nftActive && !config.firewall) {
-        return {
-          passed: false,
-          skipped: true,
-          evidence: 'nftables backend is active. Supply cluster.fw to read policy_in',
-        };
-      }
 
-      const ipt = nftActive ? undefined : config.iptables;
-      if (ipt) {
-        const inputChain = ipt.chains.find(c => c.name === 'INPUT');
-        if (inputChain && inputChain.policy === 'ACCEPT') {
+      if (!fw || fw.enabled === false) {
+        if (nftActive && !fw) {
           return {
             passed: false,
-            evidence: `iptables INPUT chain default policy=ACCEPT`,
-            details: 'The iptables INPUT chain accepts all traffic by default.',
+            skipped: true,
+            evidence: 'nftables backend is active. Supply cluster.fw to read policy_in',
           };
         }
-      }
 
-      const fw = config.firewall;
-      if (!fw) {
-        return ipt
-          ? { passed: true, evidence: 'No firewall config provided' }
-          : { passed: false, skipped: true, evidence: 'No Proxmox input policy supplied' };
+        // The raw iptables policy only counts when no enabled Proxmox firewall manages INPUT.
+        const inputChain = nftActive ? undefined : config.iptables?.chains.find(c => c.name === 'INPUT');
+        if (inputChain?.policy === 'ACCEPT') {
+          const managed = inputChain.rules.some(r => r.target === 'PVEFW-INPUT');
+          if (managed && !fw) {
+            return {
+              passed: false,
+              skipped: true,
+              evidence: 'iptables INPUT jumps to PVEFW-INPUT. Supply cluster.fw to read policy_in',
+            };
+          }
+          if (!managed) {
+            return {
+              passed: false,
+              evidence: `iptables INPUT chain default policy=ACCEPT`,
+              details: 'The iptables INPUT chain accepts all traffic by default.',
+            };
+          }
+        }
+
+        if (!fw) {
+          return inputChain
+            ? { passed: true, evidence: `iptables INPUT chain default policy=${inputChain.policy}` }
+            : { passed: false, skipped: true, evidence: 'No Proxmox input policy supplied' };
+        }
+      } else {
+        // The firewall is enabled. An ACCEPT INPUT chain without the PVEFW-INPUT jump means
+        // pve-firewall is not loaded, unless the node runs the nftables backend instead.
+        const nftBackend = nftActive || config.hostFirewall?.nftables === true;
+        const inputChain = nftBackend ? undefined : config.iptables?.chains.find(c => c.name === 'INPUT');
+        if (inputChain?.policy === 'ACCEPT' && !inputChain.rules.some(r => r.target === 'PVEFW-INPUT')) {
+          return {
+            passed: false,
+            evidence: 'cluster.fw enables the firewall, but iptables INPUT is ACCEPT with no PVEFW-INPUT jump',
+            details:
+              'pve-firewall does not appear to be loaded on this node. If the node uses the nftables backend, supply host.fw or the nft ruleset.',
+          };
+        }
       }
 
       // Check cluster.fw policy
@@ -152,16 +177,25 @@ pvesh create /cluster/firewall/rules --action ACCEPT --type in --proto tcp --dpo
       if (!hostFirewall) {
         return { passed: false, skipped: true, evidence: 'Supply host.fw to identify the node firewall backend' };
       }
-      const forwardConfig = [firewall, hostFirewall].some(fw =>
-        fw && (fw.policyForward || fw.rules.some(rule => rule.type === 'FORWARD')),
-      );
-      if (!forwardConfig) {
-        return { passed: true, evidence: 'No FORWARD rules or policy_forward configured' };
+      // Under iptables, forwarded traffic is not filtered, so ignored ACCEPT settings change
+      // nothing. The risk is a blocking forward policy or rule that silently has no effect.
+      const blocking = (action: string | null | undefined) => action === 'DROP' || action === 'REJECT';
+      const ignored = [firewall, hostFirewall].flatMap(fw => fw ? [
+        ...(blocking(fw.policyForward) ? [`policy_forward: ${fw.policyForward}`] : []),
+        ...fw.rules
+          .filter(rule => rule.type === 'FORWARD' && rule.enable !== false && !rule.group && blocking(rule.action))
+          .map(rule => `FORWARD ${rule.action}${rule.dest ? ` -dest ${rule.dest}` : ''}`),
+      ] : []);
+      if (ignored.length === 0) {
+        return { passed: true, evidence: 'No blocking FORWARD rules or policy_forward configured' };
       }
       if (hostFirewall.nftables === true) {
         return { passed: true, evidence: 'host.fw enables nftables for the configured forward rules or policy' };
       }
-      return { passed: false, evidence: 'FORWARD rules or policy_forward are set without nftables: 1 in host.fw' };
+      return {
+        passed: false,
+        evidence: `Ignored without nftables: 1 in host.fw: ${ignored.join(', ')}`,
+      };
     },
     remediation:
       'On PVE 9.3 or later, set nftables: 1 under [OPTIONS] in host.fw for this node. Review management access before switching backends, then verify the table with nft list table inet proxmox-firewall.',

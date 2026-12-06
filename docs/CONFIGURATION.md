@@ -4,9 +4,9 @@ ProxGuard has no runtime configuration. Nothing in `src/` or `vite.config.ts` re
 
 ## Firewall inputs
 
-Paste `/etc/pve/firewall/cluster.fw` into **cluster.fw** and `/etc/pve/nodes/<node>/host.fw` into **host.fw**. The node opts in to the nftables backend with `nftables: 1` under `[OPTIONS]`. ProxGuard uses that setting to check whether `FORWARD` rules and `policy_forward` can take effect.
+Paste `/etc/pve/firewall/cluster.fw` into **cluster.fw** and `/etc/pve/nodes/<node>/host.fw` into **host.fw**. The node opts in to the nftables backend with `nftables: 1` under `[OPTIONS]`. ProxGuard uses that setting to check whether blocking `FORWARD` rules (`DROP` or `REJECT`) and a blocking `policy_forward` can take effect. Disabled rules and rules inside a `[group]` section are not counted.
 
-Paste `nft list ruleset` output from the same node into **nft**. If the output includes `table inet proxmox-firewall`, the nftables backend is active, so ProxGuard ignores the iptables input and reads the default inbound policy from `policy_in` in cluster.fw. If the table is absent, the check uses the supplied iptables and cluster firewall inputs. Empty or whitespace-only fields count as missing inputs.
+Paste `nft list ruleset` output from the same node into **nft**. If the output includes `table inet proxmox-firewall`, the nftables backend is active, so ProxGuard ignores the iptables input and reads the default inbound policy from `policy_in` in cluster.fw. If the table is absent, the check uses the supplied iptables and cluster firewall inputs. The `proxmox-firewall skeleton` script (`add table`, `add chain`) prints without anything being loaded, so ProxGuard does not treat it as a loaded firewall. Empty or whitespace-only fields count as missing inputs.
 
 ## Running the application
 

@@ -57,7 +57,7 @@ function runRule(ruleCase: RuleCase, outcome: 'pass' | 'fail') {
       ? { 'tfa.json': readFixture(`no-2fa-users.${outcome}.tfa.json`) }
       : {}),
     ...(ruleCase.id === 'forward-rules-inactive'
-      ? { 'cluster.fw': '[RULES]\nFORWARD ACCEPT -dest 192.0.2.10 -p tcp -dport 443' }
+      ? { 'cluster.fw': '[RULES]\nFORWARD DROP -dest 192.0.2.10 -p tcp -dport 3389' }
       : {}),
     ...(ruleCase.id === 'nftables-not-loaded'
       ? { 'host.fw': readFixture('forward-rules-inactive.pass.host.fw') }

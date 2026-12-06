@@ -7,6 +7,10 @@ export function isProxmoxFirewallTable(table: NftTable): boolean {
 /** Read table and base-chain declarations from nft list ruleset or the Proxmox skeleton. */
 export function parseNft(input: string): ParsedNft {
   const tables = new Map<string, NftTable>();
+  // `nft list ruleset` never prints script commands. The proxmox-firewall skeleton does
+  // (add, define, flush) and prints without anything being loaded, so a script is not proof
+  // that the firewall is live.
+  const isScript = /^\s*(?:add|define|flush|delete|insert|include)\s/m.test(input);
   let table: NftTable | undefined;
   let chain: NftBaseChain | undefined;
   let chainDepth = 0;
@@ -75,5 +79,8 @@ export function parseNft(input: string): ParsedNft {
   }
 
   const declaredTables = [...tables.values()];
-  return { tables: declaredTables, hasProxmoxFirewall: declaredTables.some(isProxmoxFirewallTable) };
+  return {
+    tables: declaredTables,
+    hasProxmoxFirewall: !isScript && declaredTables.some(isProxmoxFirewallTable),
+  };
 }

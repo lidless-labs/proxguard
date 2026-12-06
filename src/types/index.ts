@@ -56,6 +56,8 @@ export interface FirewallRule {
   iface?: string;
   comment?: string;
   enable?: boolean;
+  /** Security group name when the rule sits in a [GROUP name] section */
+  group?: string;
 }
 
 /** IP set entry */

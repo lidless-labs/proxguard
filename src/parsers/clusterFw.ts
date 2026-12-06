@@ -31,6 +31,7 @@ export function parseClusterFirewall(input: string): ParsedFirewall {
   if (!input || !input.trim()) return result;
 
   let currentSection: Section = null;
+  let currentGroup = '';
   let currentIPSet: IPSetEntry | null = null;
 
   const lines = input.split('\n');
@@ -61,6 +62,7 @@ export function parseClusterFirewall(input: string): ParsedFirewall {
         };
       } else if (sectionName === 'group') {
         currentSection = 'group';
+        currentGroup = sectionMatch[2] || 'default';
       } else if (sectionName === 'aliases') {
         currentSection = 'aliases';
       }
@@ -101,6 +103,8 @@ export function parseClusterFirewall(input: string): ParsedFirewall {
       case 'group': {
         const rule = parseFirewallRule(line);
         if (rule) {
+          // Security group rules only apply where a GROUP rule references the group.
+          if (currentSection === 'group') rule.group = currentGroup;
           result.rules.push(rule);
         }
         break;
