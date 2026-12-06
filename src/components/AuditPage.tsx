@@ -46,14 +46,15 @@ const CONFIG_TABS: ConfigTab[] = [
   {
     key: 'sshd_config',
     label: 'sshd_config',
-    placeholder: `# /etc/ssh/sshd_config
-Port 22
-PermitRootLogin no
-PasswordAuthentication no
-PubkeyAuthentication yes
-MaxAuthTries 3
-X11Forwarding no
-UsePAM yes`,
+    placeholder: `# Run sshd -T as root on the host and paste its output here.
+# For raw files, insert drop-in contents at each Include line in read order.
+port 22
+permitrootlogin no
+passwordauthentication no
+pubkeyauthentication yes
+maxauthtries 3
+x11forwarding no
+usepam yes`,
   },
   {
     key: 'user.cfg',
@@ -125,7 +126,7 @@ rootfs: local-lvm:vm-100-disk-0,size=8G`,
 dir: local
 \tpath /var/lib/vz
 \tcontent images,rootdir,vztmpl,iso,backup
-\tmaxfiles 3
+\tprune-backups keep-last=3
 
 lvmthin: local-lvm
 \tthinpool data
@@ -208,7 +209,7 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
 
   if (
     lowerName.includes('sshd') ||
-    /^\s*(port|permitrootlogin|passwordauthentication|pubkeyauthentication|maxauthtries|x11forwarding|usepam)\s+/im.test(content)
+    /^\s*(port|permitrootlogin|passwordauthentication|pubkeyauthentication|maxauthtries|x11forwarding|usepam)[\s=]/im.test(content)
   ) {
     return 'sshd_config';
   }
@@ -244,7 +245,7 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
 
   if (
     lowerName.includes('storage') ||
-    /^\s*(dir|lvm|lvmthin|nfs):/im.test(content)
+    /^\s*(dir|lvm|lvmthin|nfs|pbs|nvmeof|glusterfs):/im.test(content)
   ) {
     return 'storage.cfg';
   }

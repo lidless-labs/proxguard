@@ -170,6 +170,11 @@ cifs: smb-templates
 	username pvebackup
 	options file_mode=0640,dir_mode=0750
 	domain CORP
+
+pbs: backup-plain
+	server 203.0.113.20
+	datastore backups
+	content backup
 `,
   'datacenter.cfg': `# /etc/pve/datacenter.cfg
 token-policy: require-expiry=1,require-privilege-separation=1

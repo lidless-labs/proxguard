@@ -60,19 +60,19 @@ systemctl restart sshd`,
         return { passed: true, evidence: 'No SSH config provided' };
       }
 
-      const port = ssh.port;
-      // Default is 22 if not specified
-      if (port === 22 || port === null) {
+      const ports = ssh.ports;
+      const evidence = ports.length ? ports.map(port => `Port=${port}`).join(', ') : 'Port=22 (default)';
+      if (ports.length === 0 || ports.includes(22)) {
         return {
           passed: false,
-          evidence: `Port=${port ?? '22 (default)'}`,
+          evidence,
           details: 'Automated scanners and botnets target port 22 by default.',
         };
       }
 
       return {
         passed: true,
-        evidence: `Port=${port}`,
+        evidence,
       };
     },
     remediation:
