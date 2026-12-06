@@ -128,7 +128,7 @@ net0: name=eth0,bridge=vmbr0,ip=192.0.2.21/24,gw=192.0.2.1
 # Container 202
 hostname: docker-runner
 unprivileged: 0
-features: nesting=1,keyctl=1
+features: nesting=1
 rootfs: local-lvm:vm-202-disk-0,size=50G
 cores: 4
 memory: 8192
@@ -170,6 +170,11 @@ cifs: smb-templates
 	username pvebackup
 	options file_mode=0640,dir_mode=0750
 	domain CORP
+
+pbs: backup-plain
+	server 203.0.113.20
+	datastore backups
+	content backup
 `,
   'datacenter.cfg': `# /etc/pve/datacenter.cfg
 token-policy: require-expiry=1,require-privilege-separation=1

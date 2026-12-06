@@ -167,6 +167,16 @@ cifs: smb-archive
 	username guest
 	options file_mode=0777,dir_mode=0777,sec=none
 	domain WORKGROUP
+
+glusterfs: shared
+	server 192.0.2.20
+	volume shared
+	content images
+
+pbs: backup-plain
+	server 203.0.113.20
+	datastore backups
+	content backup
 `,
   'datacenter.cfg': `# /etc/pve/datacenter.cfg
 keyboard: en-us

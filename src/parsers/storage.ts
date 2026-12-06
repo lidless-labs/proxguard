@@ -6,7 +6,9 @@
  *       key value
  *       key value
  *
- * Types: dir, nfs, cifs, zfspool, lvm, lvmthin, iscsi, glusterfs, etc.
+ * Types include dir, nfs, cifs, pbs, cephfs, btrfs, zfspool, zfs, lvm,
+ * lvmthin, iscsi, iscsidirect, rbd, and nvmeof. Legacy glusterfs is retained
+ * for auditing older configurations.
  */
 import type { ParsedStorage, StorageEntry } from '../types';
 
@@ -88,6 +90,12 @@ export function parseStorageConfig(input: string): ParsedStorage {
             break;
           case 'maxfiles':
             currentEntry.maxfiles = parseInt(value, 10) || undefined;
+            break;
+          case 'encryption-key':
+            currentEntry.encryptionKey = value;
+            break;
+          case 'master-pubkey':
+            currentEntry.masterPubkey = value;
             break;
           case 'subdir':
             currentEntry.subdir = value;

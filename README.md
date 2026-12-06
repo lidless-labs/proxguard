@@ -2,7 +2,7 @@
 
 ## What it does
 
-ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 27 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
+ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 29 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
 
 ProxGuard makes no Proxmox API calls and changes no host settings. It analyzes the text you supply. You can review and download a shell script for failed checks, then run it yourself. The script supports `--dry-run` to print the proposed commands. [Script generator](src/components/ScriptGenerator.tsx)
 
@@ -25,17 +25,19 @@ The app requires no environment variables, server configuration, or Proxmox cred
 
 | Input | What ProxGuard reads |
 | --- | --- |
-| `sshd_config` | SSH login settings, port, and authentication limits |
+| Output of `sshd -T` | Effective SSH login settings, ports, and authentication limits |
 | `user.cfg` | Users, groups, roles, access control lists, and API token metadata |
 | `cluster.fw` | Cluster firewall settings and rules |
 | `host.fw` | Node firewall settings and rules from `/etc/pve/nodes/<node>/host.fw` |
 | Output of `iptables-save` or `iptables -L -n -v` | Host firewall input policy |
 | Output of `nft list ruleset` | Loaded nftables tables and base-chain policies. Supply it with `host.fw` from the same node to check that the configured backend is loaded. |
 | LXC `.conf` files | Live container settings for privilege, nesting, AppArmor, device access, advanced features, and legacy cgroup keys |
-| `storage.cfg` | NFS and CIFS mount settings |
+| `storage.cfg` | NFS and CIFS mount settings, storage options removed in Proxmox VE 9, and PBS client-side encryption settings |
 | Output of `pveum user tfa list --output-format json` | Second-factor enrollment metadata. Supply it with `user.cfg` for the enrollment check. |
 | `pveproxy` | Access and TLS settings from `/etc/default/pveproxy` |
 | `datacenter.cfg` | Cluster API token policy from `/etc/pve/datacenter.cfg` on Proxmox VE 9.3 or later |
+
+Run `sshd -T` as root on the host and paste its output into the **sshd_config** tab. If you only have the files, concatenate `sshd_config` and its drop-ins by inserting the included files at each `Include` line in OpenSSH's read order. ProxGuard reads global settings before the first `Match` block. [OpenSSH configuration manual](https://man.openbsd.org/sshd_config)
 
 The browser saves up to 50 audit reports and the last audited input text in local storage. **Load Last Config** restores that text. Clear the site's browser data to remove it along with the history. [Configuration and storage](docs/CONFIGURATION.md) · [Input parsers](src/parsers/index.ts)
 
@@ -78,7 +80,7 @@ Each evaluated category starts at 100. Failed checks subtract points by severity
 
 ### CIS benchmark mapping
 
-The registry has 27 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
+The registry has 29 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
 
 | Rule | Severity | CIS Benchmark |
 |------|----------|---------------|
@@ -102,6 +104,7 @@ The registry has 27 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | Container Nesting Enabled | Medium | PVE-CT-002 |
 | Container Has Risky Features Enabled | Medium | PVE-CT-005 |
 | CIFS Mount with Broad Permissions | Medium | PVE-STOR-002 |
+| Proxmox Backup Server Storage Without Client Encryption | Medium | PVE-STOR-004 |
 | API Tokens Without Expiration | Medium | PVE-API-002 |
 | Web UI and API Reachable From Any Address | Medium | PVE-API-003 |
 | Custom Roles Use Removed Privileges | Medium | PVE-AUTH-001 |
@@ -109,6 +112,7 @@ The registry has 27 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | pveproxy Uses Weak TLS Settings | Medium | PVE-API-005 |
 | Container Uses Legacy cgroup v1 Keys | Info | PVE-CT-006 |
 | Users Rely on Legacy Second Factors | Info | PVE-AUTH-002 |
+| Storage Configuration Uses Removed Options | Info | PVE-STOR-003 |
 
 ## Why not Lynis, OpenSCAP, or manual Proxmox checklists?
 

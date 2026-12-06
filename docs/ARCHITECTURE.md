@@ -44,7 +44,7 @@ serialized into history (newest first, last 50 kept) -> localStorage
 
 | Input | Parser | Feeds |
 |-------|--------|-------|
-| `sshd_config` | `src/parsers/sshd.ts` | `ssh` |
+| `sshd_config` | `src/parsers/sshd.ts` (`sshd -T` output or concatenated config files in read order) | `ssh` |
 | `user.cfg` | `src/parsers/userCfg.ts` | `auth`, and `api` (tokens and their ACLs are derived from `user.cfg`) |
 | `cluster.fw` | `src/parsers/clusterFw.ts` | `firewall` |
 | `host.fw` | `src/parsers/clusterFw.ts` | `hostFirewall` |
@@ -60,7 +60,7 @@ The raw text of every input is kept on `ParsedConfig.raw` so scoring can tell wh
 
 ### Rules
 
-`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 27 rules in 6 categories:
+`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 29 rules in 6 categories:
 
 | Category | File | Rules |
 |----------|------|-------|
@@ -68,7 +68,7 @@ The raw text of every input is kept on `ParsedConfig.raw` so scoring can tell wh
 | `auth` | `src/rules/auth.ts` | 5 |
 | `firewall` | `src/rules/firewall.ts` | 5 |
 | `container` | `src/rules/container.ts` | 6 |
-| `storage` | `src/rules/storage.ts` | 2 |
+| `storage` | `src/rules/storage.ts` | 4 |
 | `api` | `src/rules/api.ts` | 5 |
 
 Each rule is a `SecurityRule` (`src/types/index.ts`) with an id, category, severity, title, description, remediation text, a remediation script, a benchmark reference and a `test(parsed)` function that returns `{ passed, evidence }` with optional `details` and `skipped` fields. Rules can declare `requiresInput` to restrict evaluation to their source file.
@@ -115,7 +115,7 @@ Routes are declared in `src/App.tsx`:
 
 ## Demo data
 
-`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 27 (F), 72 (C) and 100 (A).
+`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 17 (F), 70 (C) and 100 (A).
 
 ## Theme
 

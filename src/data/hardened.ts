@@ -188,7 +188,7 @@ net0: name=eth0,bridge=vmbr2,ip=198.51.100.33/24,gw=198.51.100.1
   'storage.cfg': `dir: local
 	path /var/lib/vz
 	content iso,vztmpl,backup
-	maxfiles 7
+	prune-backups keep-last=7
 
 lvmthin: local-lvm
 	thinpool data
@@ -200,13 +200,20 @@ nfs: nas-backups
 	export /volume1/pve-backups
 	content backup
 	options vers=4.2,sec=krb5p
-	maxfiles 14
+	prune-backups keep-last=14
 
 nfs: nas-iso
 	server 198.51.100.10
 	export /volume1/iso-library
 	content iso,vztmpl
 	options vers=4.2,sec=krb5p,ro
+
+pbs: backup-encrypted
+	server 203.0.113.20
+	datastore backups
+	content backup
+	encryption-key a9:ee:c8:02:13:2d:53:2c:98:00:00:00:00:00:00:00
+	master-pubkey 1
 `,
   'datacenter.cfg': `# /etc/pve/datacenter.cfg
 token-policy: require-expiry=1,require-privilege-separation=1,max-lifetime=7776000

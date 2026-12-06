@@ -41,6 +41,8 @@ const RULE_CASES: RuleCase[] = [
   { id: 'container-cgroup-v1-keys', category: 'container', severity: 'info', file: 'lxc.conf' },
   { id: 'nfs-no-root-squash', category: 'storage', severity: 'high', file: 'storage.cfg' },
   { id: 'cifs-world-readable', category: 'storage', severity: 'medium', file: 'storage.cfg' },
+  { id: 'storage-removed-options', category: 'storage', severity: 'info', file: 'storage.cfg' },
+  { id: 'pbs-unencrypted', category: 'storage', severity: 'medium', file: 'storage.cfg' },
   { id: 'admin-api-tokens', category: 'api', severity: 'high', file: 'user.cfg' },
   { id: 'no-token-expiry', category: 'api', severity: 'medium', file: 'user.cfg' },
   { id: 'pveproxy-unrestricted', category: 'api', severity: 'medium', file: 'pveproxy' },

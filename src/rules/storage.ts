@@ -1,6 +1,6 @@
 /**
  * Storage Security Rules
- * Evaluates storage.cfg for NFS/CIFS security issues.
+ * Evaluates storage.cfg for mount, compatibility, and backup encryption issues.
  */
 import type { SecurityRule } from '../types';
 
@@ -102,5 +102,56 @@ grep -A5 'nfs:' /etc/pve/storage.cfg
       'Set restrictive file and directory modes (e.g., file_mode=0600, dir_mode=0700) on CIFS mounts and ensure proper credentials are configured.',
     remediationScript: `# Update CIFS storage options
 pvesm set <storage-id> --options "file_mode=0600,dir_mode=0700"`,
+  },
+  {
+    id: 'storage-removed-options',
+    category: 'storage',
+    severity: 'info',
+    title: 'Storage Configuration Uses Removed Options',
+    description: 'Proxmox VE 9 removed GlusterFS storage and the maxfiles backup retention option.',
+    cisBenchmark: 'PVE-STOR-003',
+    requiresInput: 'storage.cfg',
+    test: (config) => {
+      const removed = [];
+      for (const entry of config.storage?.entries ?? []) {
+        if (entry.type === 'glusterfs') removed.push(`${entry.id} (glusterfs)`);
+        if (Object.hasOwn(entry.rawOptions, 'maxfiles')) removed.push(`${entry.id} (maxfiles)`);
+      }
+      return {
+        passed: removed.length === 0,
+        evidence: removed.length === 0 ? 'No GlusterFS or maxfiles settings found' : removed.join(', '),
+      };
+    },
+    remediation:
+      'Move data and update references to a supported backend before removing GlusterFS storage. Replace maxfiles with prune-backups. Use keep-last for a positive limit or keep-all=1 for maxfiles 0. Preserve any existing prune-backups policy.',
+    remediationScript: `awk '/^glusterfs:|^[[:space:]]+maxfiles[[:space:]]/ { print }' /etc/pve/storage.cfg
+# Move data and update references before removing a GlusterFS entry.
+# Replace maxfiles with prune-backups and keep the existing retention policy.`,
+  },
+  {
+    id: 'pbs-unencrypted',
+    category: 'storage',
+    severity: 'medium',
+    title: 'Proxmox Backup Server Storage Without Client Encryption',
+    description: 'A Proxmox Backup Server storage entry has no encryption-key setting for client-side backup encryption.',
+    cisBenchmark: 'PVE-STOR-004',
+    requiresInput: 'storage.cfg',
+    test: (config) => {
+      const unencrypted = config.storage?.entries
+        .filter(entry => entry.type === 'pbs' && !entry.encryptionKey) ?? [];
+      return {
+        passed: unencrypted.length === 0,
+        evidence: unencrypted.length === 0
+          ? 'No PBS entries lack an encryption-key setting'
+          : `PBS storage missing encryption-key: ${unencrypted.map(entry => entry.id).join(', ')}`,
+      };
+    },
+    remediation:
+      'Enable encryption for the PBS storage in Datacenter > Storage. Save a copy of the encryption key outside the cluster and test a restore from a new encrypted backup. Existing backups retain their original encryption status.',
+    remediationScript: `awk '/^pbs:/ { print }' /etc/pve/storage.cfg
+# Replace PBS_STORAGE_ID with the affected storage ID.
+# Run this command once for a PBS storage that has no encryption key.
+# pvesm set PBS_STORAGE_ID --encryption-key autogen
+# Save a copy of the generated key outside the cluster and test a restore.`,
   },
 ];

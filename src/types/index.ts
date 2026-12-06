@@ -35,7 +35,8 @@ export interface ParsedSSH {
   permitRootLogin: string | null;
   passwordAuthentication: string | null;
   pubkeyAuthentication: string | null;
-  port: number | null;
+  port: number | null; // First configured port
+  ports: number[];
   maxAuthTries: number | null;
   permitEmptyPasswords: string | null;
   x11Forwarding: string | null;
@@ -192,6 +193,8 @@ export interface StorageEntry {
   domain?: string;
   username?: string;
   maxfiles?: number;
+  encryptionKey?: string;
+  masterPubkey?: string;
   subdir?: string;
   rawOptions: Record<string, string>;
 }
