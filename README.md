@@ -101,7 +101,7 @@ The registry has 17 rules in 6 categories. PVE identifiers mark Proxmox-specific
 
 | Tool | Proxmox-specific config parsers | Browser-local / zero host agent | Reviewable remediation scripts |
 | --- | --- | --- | --- |
-| **ProxGuard** | Parses `cluster.fw`, `user.cfg`, `tfa.cfg`, `storage.cfg`, `pveproxy`, LXC configs, and `sshd_config` | Yes (runs locally in the browser) | Generates per-finding Bash remediation scripts |
+| **ProxGuard** | Parses `cluster.fw`, `user.cfg`, `tfa.json`, `storage.cfg`, `pveproxy`, LXC configs, and `sshd_config` | Yes (runs locally in the browser) | Generates per-finding Bash remediation scripts |
 | Lynis | General Linux host auditing | Runs directly on host as root | Advisory suggestions only |
 | OpenSCAP | Enterprise Linux SCAP profiles | Runs on host | Generic OS profiles, not Proxmox cluster configs |
 
