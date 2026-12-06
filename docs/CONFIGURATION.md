@@ -2,6 +2,12 @@
 
 ProxGuard has no runtime configuration. Nothing in `src/` or `vite.config.ts` reads environment variables, so a `.env` file has no effect.
 
+## Firewall inputs
+
+Paste `/etc/pve/firewall/cluster.fw` into **cluster.fw** and `/etc/pve/nodes/<node>/host.fw` into **host.fw**. The node opts in to the nftables backend with `nftables: 1` under `[OPTIONS]`. ProxGuard uses that setting to check whether `FORWARD` rules and `policy_forward` can take effect.
+
+Paste `nft list ruleset` output from the same node into **nft**. If the output includes `table inet proxmox-firewall`, the nftables backend is active, so ProxGuard ignores the iptables input and reads the default inbound policy from `policy_in` in cluster.fw. If the table is absent, the check uses the supplied iptables and cluster firewall inputs. Empty or whitespace-only fields count as missing inputs.
+
 ## Running the application
 
 ### Development

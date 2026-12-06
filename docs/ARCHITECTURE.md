@@ -40,14 +40,16 @@ serialized into history (newest first, last 50 kept) -> localStorage
 
 ### Inputs and parsers
 
-`parseAllConfigs` in `src/parsers/index.ts` takes a record keyed by the eight config file types and calls one parser per non-empty input:
+`parseAllConfigs` in `src/parsers/index.ts` takes a record keyed by the ten config file types and calls one parser per non-empty input:
 
 | Input | Parser | Feeds |
 |-------|--------|-------|
 | `sshd_config` | `src/parsers/sshd.ts` | `ssh` |
 | `user.cfg` | `src/parsers/userCfg.ts` | `auth`, and `api` (tokens and their ACLs are derived from `user.cfg`) |
 | `cluster.fw` | `src/parsers/clusterFw.ts` | `firewall` |
+| `host.fw` | `src/parsers/clusterFw.ts` | `hostFirewall` |
 | `iptables` | `src/parsers/iptables.ts` (`iptables-save` or `iptables -L -n` output) | `iptables` |
+| `nft` | `src/parsers/nft.ts` (`nft list ruleset` output) | `nft` |
 | `lxc.conf` | `src/parsers/lxc.ts` (one or more container configs) | `containers` |
 | `storage.cfg` | `src/parsers/storage.ts` | `storage` |
 | `tfa.json` | `src/parsers/tfa.ts` (`pveum user tfa list --output-format json`) | `tfa` |
@@ -57,13 +59,13 @@ The raw text of every input is kept on `ParsedConfig.raw` so scoring can tell wh
 
 ### Rules
 
-`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 17 rules in 6 categories:
+`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 19 rules in 6 categories:
 
 | Category | File | Rules |
 |----------|------|-------|
 | `ssh` | `src/rules/ssh.ts` | 4 |
 | `auth` | `src/rules/auth.ts` | 3 |
-| `firewall` | `src/rules/firewall.ts` | 3 |
+| `firewall` | `src/rules/firewall.ts` | 5 |
 | `container` | `src/rules/container.ts` | 2 |
 | `storage` | `src/rules/storage.ts` | 2 |
 | `api` | `src/rules/api.ts` | 3 |
@@ -72,7 +74,7 @@ Each rule is a `SecurityRule` (`src/types/index.ts`) with an id, category, sever
 
 ### Scoring
 
-`src/utils/scoring.ts` maps supplied files to categories (`sshd_config` to ssh, `user.cfg` to auth and api, `cluster.fw` or `iptables` to firewall, `lxc.conf` to container, `storage.cfg` to storage, `tfa.json` to auth, `pveproxy` to api). Rules requiring a specific input are omitted when that file is missing. The 2FA rule needs both TFA metadata and the user list and reports a neutral skip when either is absent. Malformed TFA JSON does not count as supplied input. Categories with no evaluated findings are excluded from scoring, so TFA-only input has no scored categories and an overall score of 0.
+`src/utils/scoring.ts` maps supplied files to categories (`sshd_config` to ssh, `user.cfg` to auth and api, `cluster.fw`, `host.fw`, `iptables`, and `nft` to firewall, `lxc.conf` to container, `storage.cfg` to storage, `tfa.json` to auth, `pveproxy` to api). Rules requiring a specific input are omitted when that file is missing. The 2FA rule needs both TFA metadata and the user list and reports a neutral skip when either is absent. Malformed TFA JSON does not count as supplied input. Categories with no evaluated findings are excluded from scoring, so TFA-only input has no scored categories and an overall score of 0.
 
 - Each scored category starts at 100 and loses 40, 25, 10 or 5 points per failed critical, high, medium or info rule, with a floor of 0.
 - The overall score is the average of the scored categories weighted by `CATEGORY_WEIGHTS`: ssh 25, firewall 25, auth 20, container 15, storage 10, api 5.

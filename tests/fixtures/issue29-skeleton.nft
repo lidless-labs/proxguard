@@ -1,0 +1,9 @@
+# Selected declarations from proxmox-firewall skeleton on PVE 9.3.1
+add table inet proxmox-firewall
+add table bridge proxmox-firewall-guests
+add chain inet proxmox-firewall default-in
+add chain inet proxmox-firewall host-bridge-input {type filter hook input priority filter - 1; policy accept;}
+add chain inet proxmox-firewall input {type filter hook input priority filter; policy drop;}
+add chain inet proxmox-firewall output {type filter hook output priority filter; policy accept;}
+add chain inet proxmox-firewall forward {type filter hook forward priority filter; policy accept;}
+add chain bridge proxmox-firewall-guests vm-out {type filter hook prerouting priority 0; policy accept;}

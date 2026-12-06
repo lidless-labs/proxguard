@@ -19,7 +19,9 @@ export type ConfigFileType =
   | 'user.cfg'
   | 'sshd_config'
   | 'cluster.fw'
+  | 'host.fw'
   | 'iptables'
+  | 'nft'
   | 'lxc.conf'
   | 'storage.cfg'
   | 'pveproxy'
@@ -42,9 +44,9 @@ export interface ParsedSSH {
   rawDirectives: Record<string, string>;
 }
 
-/** Firewall rule from cluster.fw */
+/** Firewall rule from cluster.fw or host.fw */
 export interface FirewallRule {
-  type: 'IN' | 'OUT' | 'GROUP';
+  type: 'IN' | 'OUT' | 'FORWARD' | 'GROUP';
   action: string;
   source?: string;
   dest?: string;
@@ -62,14 +64,38 @@ export interface IPSetEntry {
   entries: string[];
 }
 
-/** Parsed cluster firewall configuration */
+/** Parsed cluster or node firewall configuration */
 export interface ParsedFirewall {
   enabled: boolean | null;
   policyIn: string | null;
   policyOut: string | null;
+  policyForward: string | null;
+  logLevelForward: string | null;
+  nftables: boolean | null;
+  ebtables: boolean | null;
+  tcpflags: boolean | null;
+  nosmurfs: boolean | null;
+  protectionSynflood: boolean | null;
   rules: FirewallRule[];
   ipSets: IPSetEntry[];
   options: Record<string, string>;
+}
+
+export interface NftBaseChain {
+  name: string;
+  hook: string;
+  policy: 'accept' | 'drop';
+}
+
+export interface NftTable {
+  family: string;
+  name: string;
+  chains: NftBaseChain[];
+}
+
+export interface ParsedNft {
+  tables: NftTable[];
+  hasProxmoxFirewall: boolean;
 }
 
 /** User entry from user.cfg */
@@ -223,11 +249,13 @@ export interface ParsedTfa {
 export interface ParsedConfig {
   ssh?: ParsedSSH;
   firewall?: ParsedFirewall;
+  hostFirewall?: ParsedFirewall;
   auth?: ParsedAuth;
   containers?: ParsedContainers;
   api?: ParsedAPI;
   storage?: ParsedStorage;
   iptables?: ParsedIptables;
+  nft?: ParsedNft;
   pveproxy?: ParsedPveproxy;
   tfa?: ParsedTfa;
   raw: Record<ConfigFileType, string>;

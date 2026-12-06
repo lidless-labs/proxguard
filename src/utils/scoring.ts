@@ -99,7 +99,9 @@ function categoriesFromInputFiles(inputFiles: ConfigFileType[]): AuditCategory[]
         assessed.add('api');
         break;
       case 'cluster.fw':
+      case 'host.fw':
       case 'iptables':
+      case 'nft':
         assessed.add('firewall');
         break;
       case 'lxc.conf':

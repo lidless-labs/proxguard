@@ -78,6 +78,16 @@ IN ACCEPT -p tcp -dport 8006
 IN ACCEPT -p tcp -dport 22`,
   },
   {
+    key: 'host.fw',
+    label: 'host.fw',
+    placeholder: `# /etc/pve/nodes/<node>/host.fw
+[OPTIONS]
+nftables: 1
+
+[RULES]
+FORWARD ACCEPT -dest 192.0.2.10 -p tcp -dport 443`,
+  },
+  {
     key: 'iptables',
     label: 'iptables',
     placeholder: `# iptables -L -n -v
@@ -85,6 +95,16 @@ Chain INPUT (policy DROP)
 target   prot  source    destination
 ACCEPT   all   0.0.0.0/0 0.0.0.0/0  state RELATED,ESTABLISHED
 ACCEPT   tcp   0.0.0.0/0 0.0.0.0/0  tcp dpt:22`,
+  },
+  {
+    key: 'nft',
+    label: 'nft',
+    placeholder: `# nft list ruleset
+table inet proxmox-firewall {
+  chain input {
+    type filter hook input priority filter; policy drop;
+  }
+}`,
   },
   {
     key: 'lxc.conf',
@@ -155,6 +175,15 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
   const lowerName = filename.toLowerCase();
   const lowerContent = content.toLowerCase();
 
+  if (lowerName.includes('host.fw')) return 'host.fw';
+  if (lowerName.includes('cluster.fw')) return 'cluster.fw';
+  if (
+    lowerName === 'nft' || lowerName.endsWith('.nft') ||
+    /^\s*(?:add\s+)?table\s+(?:inet|ip6?|arp|bridge|netdev)\s+\S+/m.test(content)
+  ) {
+    return 'nft';
+  }
+
   // JSON from `pveum user tfa list --output-format json`; the raw secret store is never detected
   if (/^\s*[[{]/.test(content) && parseTfaList(content) !== undefined) {
     return 'tfa.json';
@@ -181,16 +210,17 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
     return 'user.cfg';
   }
 
-  if (
-    lowerName.includes('cluster.fw') ||
-    (lowerContent.includes('[options]') && lowerContent.includes('[rules]'))
-  ) {
+  if (lowerContent.includes('[options]') && /^\s*nftables\s*:/im.test(content)) {
+    return 'host.fw';
+  }
+
+  if (lowerContent.includes('[options]') && lowerContent.includes('[rules]')) {
     return 'cluster.fw';
   }
 
   if (
     lowerName.includes('iptables') ||
-    /chain\s+input|chain\s+forward/im.test(content)
+    /chain\s+input|chain\s+forward|^:(?:INPUT|FORWARD)\s+/im.test(content)
   ) {
     return 'iptables';
   }

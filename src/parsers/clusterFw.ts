@@ -1,9 +1,9 @@
 /**
- * Parser for Proxmox VE cluster.fw (cluster-level firewall configuration).
+ * Parser for Proxmox VE cluster.fw and host.fw.
  *
  * Sections:
  *   [OPTIONS]        — key: value pairs (enable, policy_in, policy_out, etc.)
- *   [RULES]          — firewall rules: |IN/OUT| ACTION -source ... -dest ... -p proto -dport port
+ *   [RULES]          — firewall rules: IN/OUT/FORWARD ACTION [OPTIONS]
  *   [IPSET name]     — IP set definitions
  *   [GROUP name]     — Security group rules
  */
@@ -16,6 +16,13 @@ export function parseClusterFirewall(input: string): ParsedFirewall {
     enabled: null,
     policyIn: null,
     policyOut: null,
+    policyForward: null,
+    logLevelForward: null,
+    nftables: null,
+    ebtables: null,
+    tcpflags: null,
+    nosmurfs: null,
+    protectionSynflood: null,
     rules: [],
     ipSets: [],
     options: {},
@@ -68,6 +75,8 @@ export function parseClusterFirewall(input: string): ParsedFirewall {
           const key = optMatch[1].toLowerCase();
           const value = optMatch[2].trim();
           result.options[key] = value;
+          const setting = value.split('#', 1)[0].trim();
+          const flag = setting === '1' ? true : setting === '0' ? false : null;
 
           if (key === 'enable') {
             result.enabled = value === '1' || value.toLowerCase() === 'true';
@@ -75,6 +84,14 @@ export function parseClusterFirewall(input: string): ParsedFirewall {
             result.policyIn = value.toUpperCase();
           } else if (key === 'policy_out') {
             result.policyOut = value.toUpperCase();
+          } else if (key === 'policy_forward') {
+            result.policyForward = setting.toUpperCase() || null;
+          } else if (key === 'log_level_forward') {
+            result.logLevelForward = setting.toLowerCase() || null;
+          } else if (key === 'protection_synflood') {
+            result.protectionSynflood = flag;
+          } else if (key === 'nftables' || key === 'ebtables' || key === 'tcpflags' || key === 'nosmurfs') {
+            result[key] = flag;
           }
         }
         break;
@@ -82,9 +99,6 @@ export function parseClusterFirewall(input: string): ParsedFirewall {
 
       case 'rules':
       case 'group': {
-        // Rule format: |IN/OUT| ACTION [OPTIONS]
-        // Can also be: IN ACTION ... or OUT ACTION ...
-        // Optional leading | for enable/disable: |IN ACCEPT -source ...
         const rule = parseFirewallRule(line);
         if (rule) {
           result.rules.push(rule);
@@ -130,11 +144,11 @@ function parseFirewallRule(line: string): FirewallRule | null {
   }
 
   // Match direction and action
-  const ruleMatch = ruleLine.match(/^(IN|OUT|GROUP)\s+(\S+)(.*)?$/i);
+  const ruleMatch = ruleLine.match(/^(IN|OUT|FORWARD|GROUP)\s+(\S+)(.*)?$/i);
   if (!ruleMatch) return null;
 
   const rule: FirewallRule = {
-    type: ruleMatch[1].toUpperCase() as 'IN' | 'OUT' | 'GROUP',
+    type: ruleMatch[1].toUpperCase() as FirewallRule['type'],
     action: ruleMatch[2].toUpperCase(),
     enable: enabled,
   };

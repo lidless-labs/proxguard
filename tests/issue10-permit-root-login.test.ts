@@ -13,6 +13,8 @@ const EMPTY_RAW: Record<ConfigFileType, string> = {
   'sshd_config': '',
   'user.cfg': '',
   'cluster.fw': '',
+  'host.fw': '',
+  'nft': '',
   'iptables': '',
   'lxc.conf': '',
   'storage.cfg': '',

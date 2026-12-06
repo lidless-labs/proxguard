@@ -31,6 +31,8 @@ const RULE_CASES: RuleCase[] = [
   { id: 'firewall-disabled', category: 'firewall', severity: 'critical', file: 'cluster.fw' },
   { id: 'default-accept-input', category: 'firewall', severity: 'high', file: 'cluster.fw' },
   { id: 'no-firewall-rules', category: 'firewall', severity: 'medium', file: 'cluster.fw' },
+  { id: 'forward-rules-inactive', category: 'firewall', severity: 'medium', file: 'host.fw' },
+  { id: 'nftables-not-loaded', category: 'firewall', severity: 'high', file: 'nft' },
   { id: 'privileged-containers', category: 'container', severity: 'high', file: 'lxc.conf' },
   { id: 'container-nesting', category: 'container', severity: 'medium', file: 'lxc.conf' },
   { id: 'nfs-no-root-squash', category: 'storage', severity: 'high', file: 'storage.cfg' },
@@ -53,6 +55,12 @@ function runRule(ruleCase: RuleCase, outcome: 'pass' | 'fail') {
     [ruleCase.file]: readFixture(fixtureName(ruleCase, outcome)),
     ...(ruleCase.id === 'no-2fa-users'
       ? { 'tfa.json': readFixture(`no-2fa-users.${outcome}.tfa.json`) }
+      : {}),
+    ...(ruleCase.id === 'forward-rules-inactive'
+      ? { 'cluster.fw': '[RULES]\nFORWARD ACCEPT -dest 192.0.2.10 -p tcp -dport 443' }
+      : {}),
+    ...(ruleCase.id === 'nftables-not-loaded'
+      ? { 'host.fw': readFixture('forward-rules-inactive.pass.host.fw') }
       : {}),
   });
   return rule.test(config);

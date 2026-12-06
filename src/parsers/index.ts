@@ -7,6 +7,7 @@ import { parseSSHConfig } from './sshd';
 import { parseUserConfig } from './userCfg';
 import { parseClusterFirewall } from './clusterFw';
 import { parseIptables } from './iptables';
+import { parseNft } from './nft';
 import { parseLXCConfig } from './lxc';
 import { parseStorageConfig } from './storage';
 import { parsePveproxyConfig } from './pveproxy';
@@ -30,7 +31,9 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
     'sshd_config': inputs['sshd_config'] ?? '',
     'user.cfg': inputs['user.cfg'] ?? '',
     'cluster.fw': inputs['cluster.fw'] ?? '',
+    'host.fw': inputs['host.fw'] ?? '',
     'iptables': inputs['iptables'] ?? '',
+    'nft': inputs['nft'] ?? '',
     'lxc.conf': inputs['lxc.conf'] ?? '',
     'storage.cfg': inputs['storage.cfg'] ?? '',
     'pveproxy': inputs['pveproxy'] ?? '',
@@ -44,6 +47,8 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
     ? parseClusterFirewall(raw['cluster.fw'])
     : undefined;
   const iptables = isSupplied(inputs, 'iptables') ? parseIptables(raw['iptables']) : undefined;
+  const hostFirewall = isSupplied(inputs, 'host.fw') ? parseClusterFirewall(raw['host.fw']) : undefined;
+  const nft = isSupplied(inputs, 'nft') ? parseNft(raw['nft']) : undefined;
   const containers = isSupplied(inputs, 'lxc.conf') ? parseLXCConfig(raw['lxc.conf']) : undefined;
   const storage = isSupplied(inputs, 'storage.cfg')
     ? parseStorageConfig(raw['storage.cfg'])
@@ -66,11 +71,13 @@ export function parseAllConfigs(inputs: Partial<Record<ConfigFileType, string>>)
   return {
     ssh,
     firewall,
+    hostFirewall,
     auth,
     containers,
     api,
     storage,
     iptables,
+    nft,
     pveproxy,
     tfa,
     raw,
@@ -81,6 +88,7 @@ export { parseSSHConfig } from './sshd';
 export { parseUserConfig } from './userCfg';
 export { parseClusterFirewall } from './clusterFw';
 export { parseIptables } from './iptables';
+export { parseNft } from './nft';
 export { parseLXCConfig } from './lxc';
 export { parseStorageConfig } from './storage';
 export { parsePveproxyConfig } from './pveproxy';
