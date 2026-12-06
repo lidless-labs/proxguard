@@ -97,6 +97,36 @@ The registry has 17 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | API Tokens Without Expiration | Medium | PVE-API-002 |
 | Web UI and API Reachable From Any Address | Medium | PVE-API-003 |
 
+## Why not Lynis, OpenSCAP, or manual Proxmox checklists?
+
+| Tool | Proxmox-specific config parsers | Browser-local / zero host agent | Reviewable remediation scripts |
+| --- | --- | --- | --- |
+| **ProxGuard** | Parses `cluster.fw`, `user.cfg`, `tfa.cfg`, `storage.cfg`, `pveproxy`, LXC configs, and `sshd_config` | Yes (runs locally in the browser) | Generates per-finding Bash remediation scripts |
+| Lynis | General Linux host auditing | Runs directly on host as root | Advisory suggestions only |
+| OpenSCAP | Enterprise Linux SCAP profiles | Runs on host | Generic OS profiles, not Proxmox cluster configs |
+
+Keep Lynis for generic Debian OS checks. Use ProxGuard when you want Proxmox-specific CIS and hardening checks across firewall, 2FA, API tokens, `pveproxy`, privileged containers, and NFS/CIFS storage without installing an agent on your hypervisor.
+
+## FAQ
+
+**Does ProxGuard connect to my Proxmox host or execute changes automatically?**
+No. You paste or load exported configuration files locally in the browser, inspect the scored findings, and review generated remediation scripts before running anything yourself.
+
+**Does ProxGuard upload my Proxmox configs to a server?**
+No. Parsing, scoring, and script generation run entirely client-side in your browser.
+
+**What Proxmox areas does ProxGuard audit?**
+SSH hardening, authentication and 2FA (`user.cfg` + TFA), Proxmox firewall (`cluster.fw`), LXC container isolation, storage exports (`storage.cfg`), and `pveproxy` / API token expiry.
+
+## Part of Lidless Labs
+
+`proxguard` is maintained by [Lidless Labs](https://lidless.dev) ([GitHub](https://github.com/lidless-labs)). Related Proxmox and security tools:
+
+- [proxmox-mcp](https://github.com/lidless-labs/proxmox-mcp) - Proxmox VE MCP server and CLI with gated writes
+- [lidless-proxmox](https://github.com/lidless-labs/lidless-proxmox) - one-command Proxmox LXC installers with verification gates
+- [soc-stack](https://github.com/lidless-labs/soc-stack) - one-command self-hosted SOC lab for Proxmox VE
+- [watchtower](https://github.com/lidless-labs/watchtower) - self-hosted NOC dashboard for LibreNMS and Proxmox VE
+
 ## Development
 
 Run the same checks as CI from the repository root.
