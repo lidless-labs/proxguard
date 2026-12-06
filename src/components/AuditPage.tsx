@@ -205,6 +205,8 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
 
   if (lowerName.includes('datacenter.cfg') || /^\s*token-policy\s*:/m.test(content)) {
     return 'datacenter.cfg';
+  }
+
   if (lowerName.includes('pveversion') || parsePveVersion(content).managerVersion) {
     return 'pveversion';
   }
