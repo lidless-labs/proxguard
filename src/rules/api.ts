@@ -204,7 +204,8 @@ systemctl restart pveproxy.service spiceproxy.service`,
       if (!policy) return { passed: false, evidence: 'No token-policy is set in datacenter.cfg' };
 
       const required = ['require-expiry', 'require-privilege-separation'];
-      const missing = required.filter((key) => policy[key] !== '1');
+      // Proxmox property strings accept 1, true, yes and on for booleans.
+      const missing = required.filter((key) => !/^(?:1|true|yes|on)$/i.test(policy[key] ?? ''));
       return {
         passed: missing.length === 0,
         evidence: missing.length
@@ -229,7 +230,8 @@ systemctl restart pveproxy.service spiceproxy.service`,
     test: (config) => {
       const proxy = config.pveproxy;
       const weakCiphers = (proxy?.ciphers ?? '').split(/[:\s,]+/).filter((cipher) =>
-        !cipher.startsWith('!') && /(?:^|[-+])(?:RC4|3DES|DES|a?NULL|EXPORT|MD5)(?:$|[-+])/i.test(cipher),
+        // "!", "-" and "+" entries remove or reorder ciphers in OpenSSL syntax. They never add one.
+        !/^[!+-]/.test(cipher) && /(?:^|-)(?:RC4|3DES|DES|[ae]?NULL|EXPORT|EXP|MD5|LOW|ADH|AECDH)(?:$|-)/i.test(cipher),
       );
       const issues = [];
       if (weakCiphers.length) issues.push(`Weak CIPHERS entries: ${weakCiphers.join(', ')}`);

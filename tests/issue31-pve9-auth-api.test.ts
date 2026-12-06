@@ -108,3 +108,22 @@ test('pveproxy retains both TLS switches and CIPHERSUITES', () => {
   assert.equal(proxy.disableTls13, '0');
   assert.equal(proxy.cipherSuites, 'TLS_AES_256_GCM_SHA384');
 });
+
+test('review: cipher entries that remove or reorder do not count as weak', () => {
+  for (const ciphers of ['HIGH:-RC4:-3DES', 'HIGH:+3DES', 'HIGH:!eNULL:!LOW:!EXP']) {
+    assert.equal(finding(audit({ pveproxy: `CIPHERS="${ciphers}"` }), 'pveproxy-weak-tls').passed, true, ciphers);
+  }
+});
+
+test('review: eNULL, EXP, LOW and anonymous DH names count as weak', () => {
+  for (const ciphers of ['HIGH:eNULL', 'HIGH:LOW', 'HIGH:EXP', 'ADH-AES256-SHA:HIGH', 'AECDH-AES128-SHA:HIGH']) {
+    assert.equal(finding(audit({ pveproxy: `CIPHERS="${ciphers}"` }), 'pveproxy-weak-tls').passed, false, ciphers);
+  }
+});
+
+test('review: token-policy accepts every Proxmox boolean spelling', () => {
+  const datacenter = 'token-policy: require-expiry=true,require-privilege-separation=yes';
+  assert.equal(finding(audit({ 'datacenter.cfg': datacenter }), 'no-token-policy').passed, true);
+  const off = 'token-policy: require-expiry=0,require-privilege-separation=on';
+  assert.equal(finding(audit({ 'datacenter.cfg': off }), 'no-token-policy').passed, false);
+});
