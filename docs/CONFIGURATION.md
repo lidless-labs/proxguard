@@ -28,6 +28,10 @@ npm run preview
 
 `npm run build` type-checks and writes a static site to `dist/`. `vercel.json` rewrites every path to `index.html` so client-side routes such as `/audit` and `/history` load directly.
 
+## LXC input
+
+Paste the contents of `/etc/pve/lxc/<CTID>.conf` into the `lxc.conf` tab. To audit multiple containers in one input, put a header such as `# Container 100` or `[CT:100]` before each file. The audit reads the live settings up to the first snapshot or pending section in each file. It accepts both `lxc.key: value` and `lxc.key = value` for raw LXC directives.
+
 ## Data storage
 
 ProxGuard keeps its state in browser localStorage under one key, written by the Zustand `persist` middleware in `src/store/auditStore.ts`:

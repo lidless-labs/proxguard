@@ -112,6 +112,9 @@ memory: 2048
 swap: 256
 net0: name=eth0,bridge=vmbr0,ip=192.0.2.20/24,gw=192.0.2.1
 
+[pre-upgrade]
+unprivileged: 0
+
 # Container 201
 hostname: app-backend
 unprivileged: 1

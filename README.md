@@ -2,7 +2,7 @@
 
 ## What it does
 
-ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 19 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
+ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 23 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
 
 ProxGuard makes no Proxmox API calls and changes no host settings. It analyzes the text you supply. You can review and download a shell script for failed checks, then run it yourself. The script supports `--dry-run` to print the proposed commands. [Script generator](src/components/ScriptGenerator.tsx)
 
@@ -31,7 +31,7 @@ The app requires no environment variables, server configuration, or Proxmox cred
 | `host.fw` | Node firewall settings and rules from `/etc/pve/nodes/<node>/host.fw` |
 | Output of `iptables-save` or `iptables -L -n -v` | Host firewall input policy |
 | Output of `nft list ruleset` | Loaded nftables tables and base-chain policies. Supply it with `host.fw` from the same node to check that the configured backend is loaded. |
-| LXC `.conf` files | Container privilege and nesting settings |
+| LXC `.conf` files | Live container settings for privilege, nesting, AppArmor, device access, advanced features, and legacy cgroup keys |
 | `storage.cfg` | NFS and CIFS mount settings |
 | Output of `pveum user tfa list --output-format json` | Second-factor enrollment metadata. Supply it with `user.cfg` for the enrollment check. |
 | `pveproxy` | Access settings from `/etc/default/pveproxy` |
@@ -77,7 +77,7 @@ Each evaluated category starts at 100. Failed checks subtract points by severity
 
 ### CIS benchmark mapping
 
-The registry has 19 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
+The registry has 23 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
 
 | Rule | Severity | CIS Benchmark |
 |------|----------|---------------|
@@ -89,6 +89,8 @@ The registry has 19 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | Users Without Two-Factor Authentication | High | CIS Debian 11 - 5.4.2 |
 | Root Account Has API Tokens | High | CIS Debian 11 - 5.4.1 |
 | Privileged LXC Containers Detected | High | PVE-CT-001 |
+| Container AppArmor Profile Is Unconfined | High | PVE-CT-003 |
+| Container Has Broad Device Access or Device Passthrough | High | PVE-CT-004 |
 | NFS Mount with no_root_squash | High | PVE-STOR-001 |
 | API Tokens with Full Admin Privileges | High | PVE-API-001 |
 | SSH Running on Default Port 22 | Medium | CIS Debian 11 - 5.2.15 |
@@ -97,9 +99,11 @@ The registry has 19 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | Forward Firewall Rules Are Inactive | Medium | PVE-FW-001 |
 | Users with Administrator Role | Medium | CIS Debian 11 - 5.3.1 |
 | Container Nesting Enabled | Medium | PVE-CT-002 |
+| Container Has Risky Features Enabled | Medium | PVE-CT-005 |
 | CIFS Mount with Broad Permissions | Medium | PVE-STOR-002 |
 | API Tokens Without Expiration | Medium | PVE-API-002 |
 | Web UI and API Reachable From Any Address | Medium | PVE-API-003 |
+| Container Uses Legacy cgroup v1 Keys | Info | PVE-CT-006 |
 
 ## Why not Lynis, OpenSCAP, or manual Proxmox checklists?
 

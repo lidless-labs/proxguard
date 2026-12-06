@@ -150,6 +150,16 @@ export interface ContainerConfig {
   id: string;
   unprivileged: boolean | null;
   nesting: boolean;
+  features: {
+    keyctl: boolean;
+    fuse: boolean;
+    mknod: boolean;
+    mount?: string;
+  };
+  appArmorProfile?: string;
+  cgroup2DeviceAllows: string[];
+  devicePassthrough: Record<string, string>;
+  cgroupV1Keys: string[];
   mountPoints: string[];
   capabilities: string[];
   hostname?: string;

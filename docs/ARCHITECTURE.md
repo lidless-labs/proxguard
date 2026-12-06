@@ -59,14 +59,14 @@ The raw text of every input is kept on `ParsedConfig.raw` so scoring can tell wh
 
 ### Rules
 
-`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 19 rules in 6 categories:
+`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 23 rules in 6 categories:
 
 | Category | File | Rules |
 |----------|------|-------|
 | `ssh` | `src/rules/ssh.ts` | 4 |
 | `auth` | `src/rules/auth.ts` | 3 |
 | `firewall` | `src/rules/firewall.ts` | 5 |
-| `container` | `src/rules/container.ts` | 2 |
+| `container` | `src/rules/container.ts` | 6 |
 | `storage` | `src/rules/storage.ts` | 2 |
 | `api` | `src/rules/api.ts` | 3 |
 
@@ -114,7 +114,7 @@ Routes are declared in `src/App.tsx`:
 
 ## Demo data
 
-`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 37 (F), 74 (C) and 100 (A).
+`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 27 (F), 72 (C) and 100 (A).
 
 ## Theme
 
