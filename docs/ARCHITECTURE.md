@@ -40,7 +40,7 @@ serialized into history (newest first, last 50 kept) -> localStorage
 
 ### Inputs and parsers
 
-`parseAllConfigs` in `src/parsers/index.ts` takes a record keyed by the eleven config file types and calls one parser per non-empty input:
+`parseAllConfigs` in `src/parsers/index.ts` takes a record keyed by the twelve config file types and calls one parser per non-empty input:
 
 | Input | Parser | Feeds |
 |-------|--------|-------|
@@ -55,12 +55,13 @@ serialized into history (newest first, last 50 kept) -> localStorage
 | `tfa.json` | `src/parsers/tfa.ts` (`pveum user tfa list --output-format json`) | `tfa` |
 | `pveproxy` | `src/parsers/pveproxy.ts` (`/etc/default/pveproxy`) | `pveproxy` |
 | `datacenter.cfg` | `src/parsers/datacenter.ts` (`/etc/pve/datacenter.cfg`) | `datacenter` |
+| `pveversion` | `src/parsers/pveversion.ts` (`pveversion -v` or `pveversion`) | `pveversion` |
 
 The raw text of every input is kept on `ParsedConfig.raw` so scoring can tell which files were supplied.
 
 ### Rules
 
-`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 29 rules in 6 categories:
+`allRules` in `src/rules/index.ts` concatenates the per-category rule lists. There are 30 rules in 6 categories:
 
 | Category | File | Rules |
 |----------|------|-------|
@@ -69,13 +70,15 @@ The raw text of every input is kept on `ParsedConfig.raw` so scoring can tell wh
 | `firewall` | `src/rules/firewall.ts` | 5 |
 | `container` | `src/rules/container.ts` | 6 |
 | `storage` | `src/rules/storage.ts` | 4 |
-| `api` | `src/rules/api.ts` | 5 |
+| `api` | `src/rules/api.ts` | 6 |
 
 Each rule is a `SecurityRule` (`src/types/index.ts`) with an id, category, severity, title, description, remediation text, a remediation script, a benchmark reference and a `test(parsed)` function that returns `{ passed, evidence }` with optional `details` and `skipped` fields. Rules can declare `requiresInput` to restrict evaluation to their source file.
 
+Scoring passes the audit date to each rule. The release check compares the installed `pve-manager` version with the support dates and current minor release in `src/data/pveReleases.ts`. Its result can override the rule's default severity. The running kernel is parsed separately.
+
 ### Scoring
 
-`src/utils/scoring.ts` maps supplied files to categories (`sshd_config` to ssh, `user.cfg` to auth and api, `cluster.fw`, `host.fw`, `iptables`, and `nft` to firewall, `lxc.conf` to container, `storage.cfg` to storage, `tfa.json` to auth, `pveproxy` or `datacenter.cfg` to api). Rules requiring a specific input are omitted when that file is missing. The 2FA rule needs both TFA metadata and the user list and reports a neutral skip when either is absent. Malformed TFA JSON does not count as supplied input. The legacy-factor rule can use TFA metadata alone. Categories with no evaluated findings are excluded from scoring.
+`src/utils/scoring.ts` maps supplied files to categories (`sshd_config` to ssh, `user.cfg` to auth and api, `cluster.fw`, `host.fw`, `iptables`, and `nft` to firewall, `lxc.conf` to container, `storage.cfg` to storage, `tfa.json` to auth, `pveproxy`, `datacenter.cfg`, and `pveversion` to api). Rules requiring a specific input are omitted when that file is missing. The 2FA rule needs both TFA metadata and the user list and reports a neutral skip when either is absent. Malformed TFA JSON does not count as supplied input. The legacy-factor rule can use TFA metadata alone. Categories with no evaluated findings are excluded from scoring.
 
 - Each scored category starts at 100 and loses 40, 25, 10 or 5 points per failed critical, high, medium or info rule, with a floor of 0.
 - The overall score is the average of the scored categories weighted by `CATEGORY_WEIGHTS`: ssh 25, firewall 25, auth 20, container 15, storage 10, api 5.
@@ -115,7 +118,7 @@ Routes are declared in `src/App.tsx`:
 
 ## Demo data
 
-`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 17 (F), 70 (C) and 100 (A).
+`src/data/` holds three sample input sets (`insecure`, `partial`, `hardened`) loaded through `getSample` and `loadSample`. With the current rules they score 15 (F), 70 (C) and 100 (A).
 
 ## Theme
 

@@ -20,6 +20,7 @@ const EMPTY_RAW: Record<ConfigFileType, string> = {
   'storage.cfg': '',
   'datacenter.cfg': '',
   'pveproxy': '',
+  'pveversion': '',
   'tfa.json': '',
 };
 

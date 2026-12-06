@@ -23,6 +23,7 @@ function emptyConfigInputs(): Record<ConfigFileType, string> {
     'storage.cfg': '',
     'datacenter.cfg': '',
     'pveproxy': '',
+    'pveversion': '',
     'tfa.json': '',
   };
 }

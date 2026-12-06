@@ -2,7 +2,7 @@
 
 ## What it does
 
-ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 29 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
+ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 30 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
 
 ProxGuard makes no Proxmox API calls and changes no host settings. It analyzes the text you supply. You can review and download a shell script for failed checks, then run it yourself. The script supports `--dry-run` to print the proposed commands. [Script generator](src/components/ScriptGenerator.tsx)
 
@@ -36,6 +36,7 @@ The app requires no environment variables, server configuration, or Proxmox cred
 | Output of `pveum user tfa list --output-format json` | Second-factor enrollment metadata. Supply it with `user.cfg` for the enrollment check. |
 | `pveproxy` | Access and TLS settings from `/etc/default/pveproxy` |
 | `datacenter.cfg` | Cluster API token policy from `/etc/pve/datacenter.cfg` on Proxmox VE 9.3 or later |
+| Output of `pveversion -v` or `pveversion` | Installed `pve-manager` version and running kernel |
 
 Run `sshd -T` as root on the host and paste its output into the **sshd_config** tab. If you only have the files, concatenate `sshd_config` and its drop-ins by inserting the included files at each `Include` line in OpenSSH's read order. ProxGuard reads global settings before the first `Match` block. [OpenSSH configuration manual](https://man.openbsd.org/sshd_config)
 
@@ -80,7 +81,7 @@ Each evaluated category starts at 100. Failed checks subtract points by severity
 
 ### CIS benchmark mapping
 
-The registry has 29 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
+The registry has 30 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
 
 | Rule | Severity | CIS Benchmark |
 |------|----------|---------------|
@@ -96,6 +97,7 @@ The registry has 29 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | Container Has Broad Device Access or Device Passthrough | High | PVE-CT-004 |
 | NFS Mount with no_root_squash | High | PVE-STOR-001 |
 | API Tokens with Full Admin Privileges | High | PVE-API-001 |
+| Proxmox VE Release Support | High | PVE-API-006 |
 | SSH Running on Default Port 22 | Medium | CIS Debian 11 - 5.2.15 |
 | MaxAuthTries Too High | Medium | CIS Debian 11 - 5.2.7 |
 | No Firewall Rules Defined | Medium | CIS Debian 11 - 3.5.2.5 |
@@ -113,6 +115,8 @@ The registry has 29 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | Container Uses Legacy cgroup v1 Keys | Info | PVE-CT-006 |
 | Users Rely on Legacy Second Factors | Info | PVE-AUTH-002 |
 | Storage Configuration Uses Removed Options | Info | PVE-STOR-003 |
+
+Proxmox VE Release Support reports high severity when the major release has reached end of life. It reports info severity for an older minor release on the current major version. A blank `pveversion` input leaves the check unevaluated.
 
 ## Why not Lynis, OpenSCAP, or manual Proxmox checklists?
 

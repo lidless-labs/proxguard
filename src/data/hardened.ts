@@ -218,6 +218,8 @@ pbs: backup-encrypted
   'datacenter.cfg': `# /etc/pve/datacenter.cfg
 token-policy: require-expiry=1,require-privilege-separation=1,max-lifetime=7776000
 `,
+  'pveversion': `pve-manager/9.3.1/0123456789abcdef (running kernel: 7.0.6-2-pve)`,
+
   'pveproxy': `# /etc/default/pveproxy on Proxmox VE 9.3
 # Web UI and API only from the management network
 ALLOW_FROM="192.0.2.0/24"

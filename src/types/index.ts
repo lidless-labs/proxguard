@@ -26,6 +26,7 @@ export type ConfigFileType =
   | 'storage.cfg'
   | 'datacenter.cfg'
   | 'pveproxy'
+  | 'pveversion'
   | 'tfa.json';
 
 // ─── Parsed Configuration Sub-Types ────────────────────────────────────────
@@ -244,6 +245,12 @@ export interface ParsedPveproxy {
   rawDirectives: Record<string, string>;
 }
 
+/** Parsed output of `pveversion` or `pveversion -v`. */
+export interface ParsedPveVersion {
+  managerVersion: string | null;
+  runningKernel: string | null;
+}
+
 /** One second-factor entry (no secret material) */
 export interface TfaEntry {
   /** totp, u2f, webauthn, recovery or yubico (lowercased) */
@@ -282,6 +289,7 @@ export interface ParsedConfig {
   nft?: ParsedNft;
   datacenter?: ParsedDatacenter;
   pveproxy?: ParsedPveproxy;
+  pveversion?: ParsedPveVersion;
   tfa?: ParsedTfa;
   raw: Record<ConfigFileType, string>;
 }
@@ -293,6 +301,8 @@ export interface RuleResult {
   passed: boolean;
   evidence: string;
   details?: string;
+  /** Override the rule's default severity for this evaluation. */
+  severity?: Severity;
   /** True when the rule could not be evaluated from the supplied input; scoring ignores it */
   skipped?: boolean;
 }
@@ -304,7 +314,7 @@ export interface SecurityRule {
   severity: Severity;
   title: string;
   description: string;
-  test: (parsedConfig: ParsedConfig) => RuleResult;
+  test: (parsedConfig: ParsedConfig, evaluatedAt?: Date) => RuleResult;
   remediation: string;
   remediationScript: string;
   cisBenchmark?: string;

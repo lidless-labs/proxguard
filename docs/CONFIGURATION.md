@@ -8,6 +8,10 @@ Paste `/etc/pve/firewall/cluster.fw` into **cluster.fw** and `/etc/pve/nodes/<no
 
 Paste `nft list ruleset` output from the same node into **nft**. If the output includes `table inet proxmox-firewall`, the nftables backend is active, so ProxGuard ignores the iptables input and reads the default inbound policy from `policy_in` in cluster.fw. If the table is absent, the check uses the supplied iptables and cluster firewall inputs. The `proxmox-firewall skeleton` script (`add table`, `add chain`) prints without anything being loaded, so ProxGuard does not treat it as a loaded firewall. Empty or whitespace-only fields count as missing inputs.
 
+## Proxmox VE release input
+
+Run `pveversion -v` or `pveversion` on the node you want to audit. Paste its output into the `pveversion` tab or drop a text file containing the output. ProxGuard reads the installed `pve-manager` version and the running kernel. Leave the tab blank to omit the release check from the score.
+
 ## Running the application
 
 ### Development
@@ -52,7 +56,7 @@ ProxGuard keeps its state in browser localStorage under one key, written by the 
 
 - `history`: up to 50 serialized audit reports, newest first. Each holds the timestamp, overall score and grade, category scores, findings with rule metadata, and the list of input files that were supplied.
 - `comparisonPair`: timestamps of the two reports open on the Compare page, or `null`.
-- `lastConfigInputs`: the config text from the last successful audit, including `tfa.json`, `pveproxy`, and `datacenter.cfg`, used by **Load Last Config** on the Dashboard. Older saved input sets keep their existing values and gain empty fields for missing input types when restored.
+- `lastConfigInputs`: the config text from the last successful audit, including `tfa.json`, `pveproxy`, `datacenter.cfg`, and `pveversion`, used by **Load Last Config** on the Dashboard. Older saved input sets keep their existing values and gain empty fields for missing input types when restored.
 
 The text you paste into the input tabs is not persisted until an audit runs. Clearing history on the History page empties `history` and `comparisonPair` but keeps `lastConfigInputs`. Clearing site data in the browser removes the key entirely.
 
