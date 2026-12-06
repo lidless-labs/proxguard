@@ -1,0 +1,6 @@
+# Guest table excerpt from the PVE 9.3.1 skeleton
+table bridge proxmox-firewall-guests {
+  chain vm-out {
+    type filter hook prerouting priority 0; policy accept;
+  }
+}

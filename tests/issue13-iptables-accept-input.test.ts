@@ -14,6 +14,8 @@ function makeInputs(iptables: string): Record<ConfigFileType, string> {
     'sshd_config': '',
     'user.cfg': '',
     'cluster.fw': '',
+    'host.fw': '',
+    'nft': '',
     'iptables': iptables,
     'lxc.conf': '',
     'storage.cfg': '',
