@@ -147,7 +147,7 @@ table inet proxmox-firewall {
   'lxc.conf': `# Container 300
 hostname: web-proxy
 unprivileged: 1
-features: nesting=0
+features: nesting=0,keyctl=0,fuse=0,mknod=0
 rootfs: local-lvm:vm-300-disk-0,size=8G
 cores: 2
 memory: 1024

@@ -104,6 +104,9 @@ table bridge proxmox-firewall-guests {
 hostname: webserver-prod
 unprivileged: 0
 features: nesting=1,keyctl=1
+lxc.apparmor.profile: unconfined
+lxc.cgroup2.devices.allow: c *:* rwm
+lxc.cgroup.devices.allow: c 1:3 rwm
 mp0: /mnt/shared,mp=/shared
 mp1: /mnt/backup,mp=/backup
 rootfs: local-lvm:vm-100-disk-0,size=32G
