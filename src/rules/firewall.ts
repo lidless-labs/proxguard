@@ -56,8 +56,8 @@ pvesh set /cluster/firewall/options --enable 1
     cisBenchmark: 'CIS Debian 11 - 3.5.2.4',
     test: (config) => {
       // With the nftables backend, the Proxmox rules live in table inet proxmox-firewall, so
-      // iptables-save no longer shows them. The base chain policy is not policy_in either:
-      // proxmox-firewall compiles policy_in from cluster.fw into rules in the chains it jumps to.
+      // iptables-save no longer shows them. The base chain policy comes from the fixed
+      // proxmox-firewall skeleton, not from cluster.fw, so policy_in stays the source of truth.
       const nftActive = config.nft?.hasProxmoxFirewall === true;
       if (nftActive && !config.firewall) {
         return {
