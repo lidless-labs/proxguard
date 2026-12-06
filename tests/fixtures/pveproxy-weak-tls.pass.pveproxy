@@ -1,0 +1,1 @@
+CIPHERS="HIGH:!aNULL:!MD5"

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('restoring saved inputs preserves data and supplies both new input slots', async () => {
+test('restoring saved inputs preserves data and fills newer input slots', async () => {
   const entries = new Map<string, string>();
   globalThis.localStorage = {
     getItem: (key) => entries.get(key) ?? null,
@@ -28,5 +28,6 @@ test('restoring saved inputs preserves data and supplies both new input slots', 
     assert.equal(restored['user.cfg'], saved['user.cfg']);
     assert.equal(restored['tfa.json'], version === 2 ? '[]' : '');
     assert.equal(restored.pveproxy, '');
+    assert.equal(restored['datacenter.cfg'], '');
   }
 });

@@ -21,6 +21,7 @@ const CONFIG_FILE_TYPES: ConfigFileType[] = [
   'nft',
   'lxc.conf',
   'storage.cfg',
+  'datacenter.cfg',
   'pveproxy',
   'tfa.json',
 ];

@@ -110,6 +110,7 @@ function categoriesFromInputFiles(inputFiles: ConfigFileType[]): AuditCategory[]
       case 'storage.cfg':
         assessed.add('storage');
         break;
+      case 'datacenter.cfg':
       case 'pveproxy':
         assessed.add('api');
         break;

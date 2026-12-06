@@ -19,6 +19,7 @@ function makeInputs(iptables: string): Record<ConfigFileType, string> {
     'iptables': iptables,
     'lxc.conf': '',
     'storage.cfg': '',
+    'datacenter.cfg': '',
     'pveproxy': '',
     'tfa.json': '',
   };

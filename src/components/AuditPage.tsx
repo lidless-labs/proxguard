@@ -133,6 +133,12 @@ lvmthin: local-lvm
 \tcontent rootdir,images`,
   },
   {
+    key: 'datacenter.cfg',
+    label: 'datacenter.cfg',
+    placeholder: `# /etc/pve/datacenter.cfg
+token-policy: require-expiry=1,require-privilege-separation=1,max-lifetime=7776000`,
+  },
+  {
     key: 'pveproxy',
     label: 'pveproxy',
     placeholder: `# /etc/default/pveproxy
@@ -189,9 +195,13 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
     return 'tfa.json';
   }
 
+  if (lowerName.includes('datacenter.cfg') || /^\s*token-policy\s*:/m.test(content)) {
+    return 'datacenter.cfg';
+  }
+
   if (
     lowerName.includes('pveproxy') ||
-    /^\s*(ALLOW_FROM|DENY_FROM|POLICY|LISTEN_IP)\s*=/m.test(content)
+    /^\s*(?:export\s+)?(ALLOW_FROM|DENY_FROM|POLICY|LISTEN_IP|CIPHERS|CIPHERSUITES|DISABLE_TLS_1_[23])\s*=/m.test(content)
   ) {
     return 'pveproxy';
   }
@@ -205,7 +215,7 @@ function detectConfigType(filename: string, content: string): ConfigFileType | n
 
   if (
     lowerName.includes('user.cfg') ||
-    /^\s*(user|acl|group):/im.test(content)
+    /^\s*(user|acl|group|role):/im.test(content)
   ) {
     return 'user.cfg';
   }

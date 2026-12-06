@@ -12,7 +12,7 @@
 import type { ConfigFileType } from '../types';
 
 export const insecureSample: Record<ConfigFileType, string> = {
-  'sshd_config': `# Proxmox VE 8.1 Default SSH Configuration
+  'sshd_config': `# Proxmox VE 9.3 Default SSH Configuration
 # /etc/ssh/sshd_config
 # WARNING: This is an insecure default configuration
 
@@ -49,7 +49,7 @@ user:dev@pve:1:0:Developer:User:dev@example.com:Developer access::
 group:admins:admin@pve,root@pam:Full administrators:
 group:operators:operator@pve:Operations team:
 
-role:PVEAdmin:VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Cloudinit,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.Migrate,VM.Monitor,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,Datastore.Allocate,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,Permissions.Modify,Pool.Allocate,Pool.Audit,SDN.Allocate,SDN.Audit,Sys.Audit,Sys.Console,Sys.Incoming,Sys.Modify,Sys.PowerMgmt,Sys.Syslog,User.Modify:
+role:LegacyVMAdmin:VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Cloudinit,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.Migrate,VM.Monitor,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,Datastore.Allocate,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,Permissions.Modify,Pool.Allocate,Pool.Audit,SDN.Allocate,SDN.Audit,Sys.Audit,Sys.Console,Sys.Incoming,Sys.Modify,Sys.PowerMgmt,Sys.Syslog,User.Modify:
 
 acl:1:/:root@pam:Administrator:
 acl:1:/:admin@pve:Administrator:
@@ -168,12 +168,17 @@ cifs: smb-archive
 	options file_mode=0777,dir_mode=0777,sec=none
 	domain WORKGROUP
 `,
-  'pveproxy': `# /etc/default/pveproxy on Proxmox VE 8.1
+  'datacenter.cfg': `# /etc/pve/datacenter.cfg
+keyboard: en-us
+`,
+  'pveproxy': `# /etc/default/pveproxy on Proxmox VE 9.3
 # Shipped defaults: no allow list, POLICY defaults to allow,
 # pveproxy listens on every address.
 #ALLOW_FROM="192.0.2.0/24"
 #DENY_FROM="all"
 #POLICY="allow"
+CIPHERS="RC4-SHA:HIGH"
+DISABLE_TLS_1_3=1
 `,
 
   // pveum user tfa list --output-format json

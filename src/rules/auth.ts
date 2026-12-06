@@ -4,7 +4,7 @@
  * `pveum user tfa list` output for 2FA.
  */
 import type { PVEUser, SecurityRule } from '../types';
-import { hasRealSecondFactor } from '../parsers/tfa';
+import { hasRealSecondFactor, isRealSecondFactor } from '../parsers/tfa';
 
 /** Secret-free source for 2FA state (the CLI form of GET /access/tfa) */
 const TFA_LIST_COMMAND = 'pveum user tfa list --output-format json';
@@ -165,5 +165,55 @@ pveum user token list root@pam
 pveum acl list
 # Change a user from Administrator to PVEAdmin
 # pveum acl modify <path> --roles PVEAdmin --users <userid>`,
+  },
+  {
+    id: 'removed-privileges',
+    requiresInput: 'user.cfg',
+    category: 'auth',
+    severity: 'medium',
+    title: 'Custom Roles Use Removed Privileges',
+    description: 'Proxmox VE 9.0 removed VM.Monitor. Custom roles that still list it may have lost access.',
+    cisBenchmark: 'PVE-AUTH-001',
+    test: (config) => {
+      const roles = Object.entries(config.auth?.roles ?? {})
+        .filter(([, privileges]) => privileges.split(',').some((privilege) => privilege.trim() === 'VM.Monitor'))
+        .map(([role]) => role);
+
+      return {
+        passed: roles.length === 0,
+        evidence: roles.length ? `Roles listing VM.Monitor: ${roles.join(', ')}` : 'No custom roles list VM.Monitor',
+      };
+    },
+    remediation:
+      'Remove VM.Monitor from each affected custom role. Proxmox VE 9 uses Sys.Audit for monitor audit access and VM.GuestAgent.* privileges for guest agent operations. Keep existing privileges that the role still needs and add only the replacements its tasks require.',
+    remediationScript: `pveum role list
+# Review each affected role before replacing its privilege list.
+# pveum role modify ROLE_ID --privs "VM.Audit Sys.Audit"`,
+  },
+  {
+    id: 'legacy-second-factor',
+    requiresInput: 'tfa.json',
+    category: 'auth',
+    severity: 'info',
+    title: 'Users Rely on Legacy Second Factors',
+    description: 'Some users rely only on U2F or YubiKey OTP. Proxmox VE deprecates U2F in favor of WebAuthn.',
+    cisBenchmark: 'PVE-AUTH-002',
+    test: (config) => {
+      const users = (config.tfa?.users ?? []).filter(({ entries }) => {
+        const factors = entries.filter(isRealSecondFactor);
+        return factors.length > 0 && factors.every(({ type }) => type === 'u2f' || type === 'yubico');
+      });
+
+      return {
+        passed: users.length === 0,
+        evidence: users.length
+          ? `Users with only U2F or YubiKey OTP: ${users.map(({ userid }) => userid).join(', ')}`
+          : 'No users rely only on U2F or YubiKey OTP',
+      };
+    },
+    remediation:
+      'Add WebAuthn or TOTP under Datacenter → Permissions → Two Factor. Confirm the new factor works before removing U2F or YubiKey OTP.',
+    remediationScript: `${TFA_LIST_COMMAND}
+echo "Add and test WebAuthn or TOTP in the Proxmox web UI before removing legacy factors."`,
   },
 ];

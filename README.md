@@ -2,7 +2,7 @@
 
 ## What it does
 
-ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 23 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
+ProxGuard audits Proxmox VE configuration you paste or drop into the browser. It grades the supplied configuration, shows evidence and remediation for findings, and lets you compare saved audits or export a PDF. Its 27 security rules across 6 categories map to CIS Debian 11 benchmarks or Proxmox-specific checks.
 
 ProxGuard makes no Proxmox API calls and changes no host settings. It analyzes the text you supply. You can review and download a shell script for failed checks, then run it yourself. The script supports `--dry-run` to print the proposed commands. [Script generator](src/components/ScriptGenerator.tsx)
 
@@ -26,7 +26,7 @@ The app requires no environment variables, server configuration, or Proxmox cred
 | Input | What ProxGuard reads |
 | --- | --- |
 | `sshd_config` | SSH login settings, port, and authentication limits |
-| `user.cfg` | Users, groups, access control lists, and API token metadata |
+| `user.cfg` | Users, groups, roles, access control lists, and API token metadata |
 | `cluster.fw` | Cluster firewall settings and rules |
 | `host.fw` | Node firewall settings and rules from `/etc/pve/nodes/<node>/host.fw` |
 | Output of `iptables-save` or `iptables -L -n -v` | Host firewall input policy |
@@ -34,7 +34,8 @@ The app requires no environment variables, server configuration, or Proxmox cred
 | LXC `.conf` files | Live container settings for privilege, nesting, AppArmor, device access, advanced features, and legacy cgroup keys |
 | `storage.cfg` | NFS and CIFS mount settings |
 | Output of `pveum user tfa list --output-format json` | Second-factor enrollment metadata. Supply it with `user.cfg` for the enrollment check. |
-| `pveproxy` | Access settings from `/etc/default/pveproxy` |
+| `pveproxy` | Access and TLS settings from `/etc/default/pveproxy` |
+| `datacenter.cfg` | Cluster API token policy from `/etc/pve/datacenter.cfg` on Proxmox VE 9.3 or later |
 
 The browser saves up to 50 audit reports and the last audited input text in local storage. **Load Last Config** restores that text. Clear the site's browser data to remove it along with the history. [Configuration and storage](docs/CONFIGURATION.md) · [Input parsers](src/parsers/index.ts)
 
@@ -77,7 +78,7 @@ Each evaluated category starts at 100. Failed checks subtract points by severity
 
 ### CIS benchmark mapping
 
-The registry has 23 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
+The registry has 27 rules in 6 categories. PVE identifiers mark Proxmox-specific checks.
 
 | Rule | Severity | CIS Benchmark |
 |------|----------|---------------|
@@ -103,13 +104,17 @@ The registry has 23 rules in 6 categories. PVE identifiers mark Proxmox-specific
 | CIFS Mount with Broad Permissions | Medium | PVE-STOR-002 |
 | API Tokens Without Expiration | Medium | PVE-API-002 |
 | Web UI and API Reachable From Any Address | Medium | PVE-API-003 |
+| Custom Roles Use Removed Privileges | Medium | PVE-AUTH-001 |
+| Cluster API Token Policy Is Incomplete | Medium | PVE-API-004 |
+| pveproxy Uses Weak TLS Settings | Medium | PVE-API-005 |
 | Container Uses Legacy cgroup v1 Keys | Info | PVE-CT-006 |
+| Users Rely on Legacy Second Factors | Info | PVE-AUTH-002 |
 
 ## Why not Lynis, OpenSCAP, or manual Proxmox checklists?
 
 | Tool | Proxmox-specific config parsers | Browser-local / zero host agent | Reviewable remediation scripts |
 | --- | --- | --- | --- |
-| **ProxGuard** | Parses Proxmox firewall configs, nftables and iptables output, `user.cfg`, `tfa.json`, `storage.cfg`, `pveproxy`, LXC configs, and `sshd_config` | Yes (runs locally in the browser) | Generates per-finding Bash remediation scripts |
+| **ProxGuard** | Parses Proxmox firewall configs, nftables and iptables output, `user.cfg`, `tfa.json`, `storage.cfg`, `datacenter.cfg`, `pveproxy`, LXC configs, and `sshd_config` | Yes (runs locally in the browser) | Generates per-finding Bash remediation scripts |
 | Lynis | General Linux host auditing | Runs directly on host as root | Advisory suggestions only |
 | OpenSCAP | Enterprise Linux SCAP profiles | Runs on host | Generic OS profiles, not Proxmox cluster configs |
 
@@ -124,7 +129,7 @@ No. You paste or load exported configuration files locally in the browser, inspe
 No. Parsing, scoring, and script generation run entirely client-side in your browser.
 
 **What Proxmox areas does ProxGuard audit?**
-SSH hardening, authentication and 2FA (`user.cfg` + TFA), Proxmox firewall (`cluster.fw`, `host.fw`, iptables and nftables), LXC container isolation, storage exports (`storage.cfg`), and `pveproxy` / API token expiry.
+SSH hardening, authentication and 2FA (`user.cfg` + TFA), Proxmox firewall (`cluster.fw`, `host.fw`, iptables and nftables), LXC container isolation, storage exports (`storage.cfg`), pveproxy access and TLS settings, and API token expiry and policy.
 
 ## Part of Lidless Labs
 

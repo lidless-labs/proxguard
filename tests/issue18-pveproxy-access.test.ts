@@ -34,6 +34,7 @@ function inputs(overrides: Partial<Record<ConfigFileType, string>>): Record<Conf
     'iptables': '',
     'lxc.conf': '',
     'storage.cfg': '',
+    'datacenter.cfg': '',
     'pveproxy': '',
     'tfa.json': '',
     ...overrides,
@@ -101,7 +102,7 @@ test('a pveproxy-only audit assesses the api category', () => {
   assert.ok(report);
   assert.deepEqual(report.inputFiles, ['pveproxy']);
   assert.deepEqual(report.categories.map((c) => c.category), ['api']);
-  assert.deepEqual(report.findings.map((f) => f.rule.id), [RULE_ID]);
+  assert.deepEqual(report.findings.map((f) => f.rule.id), [RULE_ID, 'pveproxy-weak-tls']);
   assert.equal(report.overallScore, 90);
 
   const finding = report.findings.find((f) => f.rule.id === RULE_ID);
@@ -195,14 +196,16 @@ test('demo samples exercise the rule', () => {
 });
 
 
-test('TFA plus pveproxy input preserves skipped auth without inventing user token passes', () => {
+test('TFA plus pveproxy scores both supplied inputs without user token checks', () => {
   const report = generateAuditReport(parseAllConfigs({
     'tfa.json': '[]',
     pveproxy: readFixture('issue18-comments-only.pveproxy'),
   }), allRules);
   assert.ok(report);
-  assert.deepEqual(report.categories.map((c) => [c.category, c.score]), [['api', 90]]);
-  assert.deepEqual(report.findings.map((f) => f.rule.id).sort(), ['no-2fa-users', RULE_ID]);
+  assert.deepEqual(report.categories.map((c) => [c.category, c.score]), [['auth', 100], ['api', 90]]);
+  assert.deepEqual(report.findings.map((f) => f.rule.id).sort(), [
+    'legacy-second-factor', 'no-2fa-users', RULE_ID, 'pveproxy-weak-tls',
+  ]);
   assert.equal(report.findings.find((f) => f.rule.id === 'no-2fa-users')?.result.skipped, true);
-  assert.equal(report.overallScore, 90);
+  assert.equal(report.overallScore, 98);
 });

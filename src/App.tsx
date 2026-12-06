@@ -27,6 +27,7 @@ const checkedFiles = [
   'nft',
   'lxc.conf',
   'storage.cfg',
+  'datacenter.cfg',
   'pveproxy',
   'tfa.json',
 ] as const;

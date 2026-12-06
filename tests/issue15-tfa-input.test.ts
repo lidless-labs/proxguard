@@ -148,21 +148,20 @@ test('issue #15: root@pam without a second factor still fails once TFA data is s
   assert.equal(result.evidence, 'root@pam does not have 2FA configured');
 });
 
-test('issue #15: TFA input without user.cfg is skipped, since the user list is unknown', () => {
+test('issue #15: no-2fa-users is skipped when only TFA data is supplied', () => {
   const report = generateAuditReport(parseAllConfigs({ 'tfa.json': TFA_TWO_USERS }), allRules);
   assert.ok(report);
   assert.deepEqual(report.inputFiles, ['tfa.json']);
   assert.equal(no2faFinding(report.findings).result.skipped, true);
-  assert.deepEqual(report.findings.map((f) => f.rule.id), ['no-2fa-users']);
-  assert.deepEqual(report.categories, [], 'unknown users must not earn an auth score');
-  assert.equal(report.overallScore, 0);
+  assert.deepEqual(report.categories[0]?.findings.filter((f) => !f.result.skipped).map((f) => f.rule.id),
+    ['legacy-second-factor']);
 });
 
-test('issue #15: skipped TFA-only auth does not inflate another category score', () => {
+test('issue #15: an auth category with only skipped checks does not inflate another score', () => {
   const report = generateAuditReport(parseAllConfigs({
     'tfa.json': TFA_TWO_USERS,
     'storage.cfg': readFixture('nfs-no-root-squash.fail.storage.cfg'),
-  }), allRules);
+  }), allRules.filter((r) => r.id !== 'legacy-second-factor'));
   assert.ok(report);
   assert.deepEqual(report.categories.map((c) => c.category), ['storage']);
   assert.equal(report.overallScore, 75);
