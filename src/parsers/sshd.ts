@@ -29,6 +29,8 @@ export function parseSSHConfig(input: string): ParsedSSH {
   if (!input || !input.trim()) return result;
 
   const directiveNames = new Map<string, string>();
+  const listenPorts: number[] = [];
+  let bareListenAddress = false;
 
   for (const rawLine of input.split('\n')) {
     const line = rawLine.trim();
@@ -77,6 +79,15 @@ export function parseSSHConfig(input: string): ParsedSSH {
         }
         break;
       }
+      case 'listenaddress': {
+        // host:port or [v6]:port names its own port. A bare address (including an
+        // unbracketed IPv6 address) listens on every Port value.
+        const withPort = value.match(/^\[[^\]]+\]:(\d+)$/) ?? value.match(/^[^:]+:(\d+)$/);
+        const port = withPort ? parseInt(withPort[1], 10) : 0;
+        if (port > 0) listenPorts.push(port);
+        else bareListenAddress = true;
+        break;
+      }
       case 'maxauthtries':
         result.maxAuthTries = parseInt(value, 10) || null;
         break;
@@ -96,6 +107,14 @@ export function parseSSHConfig(input: string): ParsedSSH {
         result.loginGraceTime = value;
         break;
     }
+  }
+
+  // sshd listens on each ListenAddress port. Port values only apply to addresses without
+  // one, or to every address when there is no ListenAddress. sshd -T always prints ports.
+  if (listenPorts.length > 0) {
+    const portValues = bareListenAddress ? (result.ports.length ? result.ports : [22]) : [];
+    result.ports = [...new Set([...portValues, ...listenPorts])];
+    result.port = result.ports[0] ?? null;
   }
 
   return result;

@@ -96,3 +96,16 @@ test('the demo audits exercise the new storage checks and preserve their grades'
     }
   }
 });
+
+test('review: a port on ListenAddress counts toward the SSH port check', () => {
+  const ports = (input: string) => parseSSHConfig(input).ports;
+
+  // Port only applies to addresses without their own port.
+  assert.deepEqual(ports('Port 2222\nListenAddress 192.0.2.1:22'), [22]);
+  assert.deepEqual(ports('Port 2222\nListenAddress 192.0.2.1:22\nListenAddress 192.0.2.2'), [2222, 22]);
+  assert.deepEqual(ports('ListenAddress [2001:db8::1]:2200\nListenAddress 192.0.2.2'), [22, 2200]);
+  // An unbracketed IPv6 address has no port of its own.
+  assert.deepEqual(ports('Port 2222\nListenAddress 2001:db8::1'), [2222]);
+  // sshd -T prints a port on every listenaddress line.
+  assert.deepEqual(ports('port 22\nlistenaddress 0.0.0.0:2222\nlistenaddress [::]:2222'), [2222]);
+});
